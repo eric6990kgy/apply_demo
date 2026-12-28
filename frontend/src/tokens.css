@@ -1,15 +1,26 @@
-/* Outlier design system 的 token（只有深色主題）。要改顏色先改設計系統，再同步到這裡。 */
+/* Outlier design system 的 token。要改顏色先改設計系統，再同步到這裡。
+   主題：<html data-theme="dark|light">，由 theme.ts 設定。
+   --neon 只當底色，文字與細線一律用 --neon-text，切換主題才不會看不清楚。 */
 :root {
   color-scheme: dark;
-  --bg: #0a0c08; --panel: #141712; --panel-raised: #1b1f18; --line: #2c3226; --grid-dot: #232a1c;
+  --bg: #0a0c08; --panel: #141712; --panel-raised: #1b1f18; --panel-translucent: rgba(20, 23, 18, .72);
+  --line: #2c3226; --grid-dot: #232a1c;
   --ink: #f2f4ec; --ink-soft: #cfd6c2; --ink-muted: #9aa38e;
-  --neon: #b8f400; --neon-dim: #2a3405; --on-neon: #0a0c08;
+  --neon: #b8f400; --neon-text: var(--neon); --neon-dim: #2a3405; --on-neon: #0a0c08;
   --signal: #ff4d00; --on-signal: #0a0c08;
-  --data-point: #5c6650; --data-guide: #3d4634; --shadow-ink: #000; --focus-ring: var(--neon);
+  --data-point: #5c6650; --data-guide: #3d4634; --shadow-ink: #000000; --focus-ring: var(--neon-text);
   --font-display: "Archivo", "Noto Sans TC", sans-serif;
   --font-sans: "Noto Sans TC", "Archivo", sans-serif;
   --font-mono: "JetBrains Mono", "Noto Sans TC", ui-monospace, monospace;
   --radius-sm: 6px; --radius-md: 8px; --radius-lg: 12px; --radius-full: 999px;
   --shadow-hard: 10px 10px 0 var(--shadow-ink);
   --container: 1180px; --dot-pitch: 22px;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f4f5ef; --panel: #ffffff; --panel-raised: #ffffff; --panel-translucent: rgba(255, 255, 255, .78);
+  --line: #d4d8c8; --grid-dot: #d6dacb;
+  --ink: #0a0c08; --ink-soft: #2f3529; --ink-muted: #5f6854;
+  --neon-text: #4d6600; --neon-dim: #e9f7b8;
+  --data-point: #a3aa96; --data-guide: #c2c7b6; --shadow-ink: #0a0c08;
 }

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { api } from './api'
 import type { Answer, Citation, Corpus, EventItem, Source } from './api'
+import { useTheme } from './theme'
 import { Timeline } from './Timeline'
 
 const TODAY = new Date().toISOString().slice(0, 10)
@@ -19,6 +20,7 @@ const SUGGESTED = [
 type Turn = { q: string; asOf: string; a?: Answer; error?: string }
 
 export default function App() {
+  const [theme, setTheme] = useTheme()
   const [asOf, setAsOf] = useState(MAX_DATE)
   const [events, setEvents] = useState<EventItem[]>([])
   const [corpus, setCorpus] = useState<Corpus | null>(null)
@@ -69,6 +71,10 @@ export default function App() {
         <h1>研華 IR AI Assistant</h1>
         <div className="status label"><i aria-hidden="true" />Prototype</div>
         <div className="src label">資料來源：研華官方 IR 公開資訊</div>
+        <div className="switch" role="group" aria-label="顯示模式">
+          <button aria-pressed={theme === 'dark'} aria-label="深色模式" onClick={() => setTheme('dark')}>DARK</button>
+          <button aria-pressed={theme === 'light'} aria-label="淺色模式" onClick={() => setTheme('light')}>LIGHT</button>
+        </div>
       </header>
 
       <Timeline events={events} asOf={asOf} onChange={setAsOf} corpus={corpus} maxDate={MAX_DATE} />
