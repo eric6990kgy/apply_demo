@@ -1,0 +1,72 @@
+# 研華 IR AI Assistant（Prototype）
+
+以研華官方 IR 公開資訊回答投資人問題的 web app。核心特色是「時間點查詢」：選定一個日期，系統只使用那天以前已公開的資料回答，並附上文件與頁碼。
+
+- 規格書：研華 IR AI Assistant Prototype 計畫書 → Spec 分頁
+- 開發方式：敏捷，每個 Sprint 交付一段可 demo 的功能，紀錄見 `docs/sprint-log.md`
+- 目前進度：Sprint 2（財務數字題與敘述題，附來源頁碼）
+
+## 架構
+
+| 層 | 技術 | 位置 |
+|---|---|---|
+| 前端 | React + TypeScript（Vite），port 5173 | `frontend/` |
+| 後端 | FastAPI，port 8010（8000 常被 Windows 系統服務占用） | `backend/app/` |
+| 資料管線 | Python | `backend/pipeline/` |
+| 財務指標與揭露事件 | DuckDB | `data/index/ir.duckdb` |
+| 敘述題索引 | DuckDB 向量 ＋ 關鍵詞混合檢索 | `data/index/vectors.duckdb` |
+| LLM | Gemini（回答與複核用不同模型） | `backend/app/llm.py` |
+| 問答紀錄 | SQLite | `data/index/app.db` |
+| 原始檔與 manifest | PDF、CSV | `data/raw/` |
+
+前端只透過 `/api/*` 和後端溝通；時間點過濾寫在後端資料存取層（`backend/app/store.py`），問答邏輯無法繞過。
+
+## 問答流程
+
+1. **敏感過濾**：投資建議、預測類問題直接拒答，不查資料。
+2. **財務數字題**：查 `metrics` 表，套固定句型，不經過 LLM。
+3. **敘述題**：檢索官方文件段落 → LLM 依段落回答 → 數字驗證器刪掉沒有出處的數字 → 第二個模型逐句複核。
+
+所有 prompt 集中在 `backend/app/prompts.py`。所有題型都回傳同一個格式，定義在 `backend/app/schemas.py`：
+
+| 欄位 | 內容 |
+|---|---|
+| `type` | `metric`、`narrative`、`not_published`、`not_found`、`refused`、`out_of_scope`、`error` |
+| `answer` | 一句話結論 |
+| `points` | 條列重點，每點附出處編號 |
+| `figures` | 數字卡片，值來自查表 |
+| `citations` | 文件、頁碼、公開日 |
+| `validated`、`reviewed` | 數字是否全有出處、是否經第二模型複核 |
+
+向量索引用 DuckDB 而不是計畫書寫的 Chroma：資料只有約 650 段，少一個套件，時間點過濾也能和查表寫在同一層。
+
+## 在 Windows 上執行
+
+需要 Python 3.12 與 Node.js 20 以上。在 PowerShell 中：
+
+敘述題需要 Gemini API 金鑰：把 `backend\.env.example` 複製成 `backend\.env` 並填入 `GEMINI_API_KEY`。沒有金鑰時，財務數字題仍可使用。
+
+這個 repo 不含研華的 PDF 原檔與轉出的全文。請依 `data/raw/manifest.csv` 的 `source_url` 從研華官網下載，放到 `path` 欄指定的位置後再建資料。
+
+```powershell
+cd 專案資料夾
+powershell -ExecutionPolicy Bypass -File scripts\setup.ps1        # 第一次：安裝套件
+powershell -ExecutionPolicy Bypass -File scripts\build_data.ps1   # 建資料並跑測試
+powershell -ExecutionPolicy Bypass -File scripts\start_backend.ps1    # 視窗 1
+powershell -ExecutionPolicy Bypass -File scripts\start_frontend.ps1   # 視窗 2
+```
+
+打開 http://localhost:5173 。
+
+## 測試
+
+| 測試 | 檢查內容 |
+|---|---|
+| T1 `test_t1_manifest.py` | manifest 24 筆、檔案存在、雜湊值一致 |
+| T3 `test_t3_crosscheck.py` | 財報 vs 新聞稿、季加總 vs 半年與前三季、月營收合計 vs 季營收 |
+| T4 `test_t4_asof.py` | 2026 全年逐日掃描，任何查詢都拿不到未來資料 |
+| T5 `test_t5_validator_and_api.py` | 數字驗證器擋下錯誤數字、API 回應 |
+| T2、S2 `test_s2_narrative.py` | 頁數一致、統一格式、無出處的句子會被刪除、檢索不回傳未來文件 |
+| T5b `test_s1_fixes.py` | 「最新一季」附未公布說明、未公開標題不外洩、預測題拒答 |
+
+檢索評測（T6，會呼叫 API）：`backend\.venv\Scripts\python.exe eval\run_retrieval.py`，目前 19/20，門檻 18/20。

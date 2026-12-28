@@ -1,0 +1,15 @@
+# 金鑰與本機設定
+.env
+backend/.venv/
+__pycache__/
+.pytest_cache/
+# 可由 data/raw 重建的產物
+data/index/
+frontend/node_modules/
+frontend/dist/
+# 研華的文件原檔與全文：版權屬研華，不在公開 repo 轉載，請依 manifest 的 source_url 下載
+data/raw/**/*.pdf
+data/ai_ready/pages/
+# 個人規劃文件
+*計畫書*.pdf
+docs/*.log

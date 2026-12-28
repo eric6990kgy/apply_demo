@@ -1,0 +1,176 @@
+﻿period,metric,value,unit,doc_id,doc_type,page,published_at,note
+2025FY,revenue,70882.362,百萬元,fr_2025FY,financial_report,12,2026-03-02,綜合損益表
+2024FY,revenue,59786.293,百萬元,fr_2025FY,financial_report,12,2026-03-02,綜合損益表
+2025FY,gross_profit,28197.604,百萬元,fr_2025FY,financial_report,12,2026-03-02,綜合損益表
+2024FY,gross_profit,24375.887,百萬元,fr_2025FY,financial_report,12,2026-03-02,綜合損益表
+2025FY,operating_income,11566.974,百萬元,fr_2025FY,financial_report,12,2026-03-02,綜合損益表
+2024FY,operating_income,9049.769,百萬元,fr_2025FY,financial_report,12,2026-03-02,綜合損益表
+2025FY,net_income_parent,10592.508,百萬元,fr_2025FY,financial_report,13,2026-03-02,綜合損益表
+2024FY,net_income_parent,9005.037,百萬元,fr_2025FY,financial_report,13,2026-03-02,綜合損益表
+2025FY,eps,12.25,元,fr_2025FY,financial_report,13,2026-03-02,綜合損益表
+2024FY,eps,10.45,元,fr_2025FY,financial_report,13,2026-03-02,綜合損益表
+2025FY,gross_margin,39.78,%,fr_2025FY,financial_report,12,2026-03-02,由損益表金額計算
+2025FY,operating_margin,16.32,%,fr_2025FY,financial_report,12,2026-03-02,由損益表金額計算
+2024FY,gross_margin,40.77,%,fr_2025FY,financial_report,12,2026-03-02,由損益表金額計算
+2024FY,operating_margin,15.14,%,fr_2025FY,financial_report,12,2026-03-02,由損益表金額計算
+2026Q1,revenue,20385.264,百萬元,fr_2026Q1,financial_report,8,2026-05-04,綜合損益表
+2025Q1,revenue,17351.246,百萬元,fr_2026Q1,financial_report,8,2026-05-04,綜合損益表
+2026Q1,gross_profit,7979.823,百萬元,fr_2026Q1,financial_report,8,2026-05-04,綜合損益表
+2025Q1,gross_profit,7027.92,百萬元,fr_2026Q1,financial_report,8,2026-05-04,綜合損益表
+2026Q1,operating_income,3728.486,百萬元,fr_2026Q1,financial_report,8,2026-05-04,綜合損益表
+2025Q1,operating_income,2924.256,百萬元,fr_2026Q1,financial_report,8,2026-05-04,綜合損益表
+2026Q1,net_income_parent,3334.165,百萬元,fr_2026Q1,financial_report,9,2026-05-04,綜合損益表
+2025Q1,net_income_parent,2734.0,百萬元,fr_2026Q1,financial_report,9,2026-05-04,綜合損益表
+2026Q1,eps,3.85,元,fr_2026Q1,financial_report,9,2026-05-04,綜合損益表
+2025Q1,eps,3.17,元,fr_2026Q1,financial_report,9,2026-05-04,綜合損益表
+2026Q1,gross_margin,39.15,%,fr_2026Q1,financial_report,8,2026-05-04,由損益表金額計算
+2026Q1,operating_margin,18.29,%,fr_2026Q1,financial_report,8,2026-05-04,由損益表金額計算
+2025Q1,gross_margin,40.5,%,fr_2026Q1,financial_report,8,2026-05-04,由損益表金額計算
+2025Q1,operating_margin,16.85,%,fr_2026Q1,financial_report,8,2026-05-04,由損益表金額計算
+2026Q2,revenue,26126.29,百萬元,fr_2026Q2,financial_report,8,2026-08-04,綜合損益表
+2025Q2,revenue,17835.796,百萬元,fr_2026Q2,financial_report,8,2026-08-04,綜合損益表
+2026H1,revenue,46511.554,百萬元,fr_2026Q2,financial_report,8,2026-08-04,綜合損益表
+2025H1,revenue,35187.042,百萬元,fr_2026Q2,financial_report,8,2026-08-04,綜合損益表
+2026Q2,gross_profit,9845.241,百萬元,fr_2026Q2,financial_report,8,2026-08-04,綜合損益表
+2025Q2,gross_profit,7132.733,百萬元,fr_2026Q2,financial_report,8,2026-08-04,綜合損益表
+2026H1,gross_profit,17825.064,百萬元,fr_2026Q2,financial_report,8,2026-08-04,綜合損益表
+2025H1,gross_profit,14160.653,百萬元,fr_2026Q2,financial_report,8,2026-08-04,綜合損益表
+2026Q2,operating_income,5127.289,百萬元,fr_2026Q2,financial_report,8,2026-08-04,綜合損益表
+2025Q2,operating_income,3123.073,百萬元,fr_2026Q2,financial_report,8,2026-08-04,綜合損益表
+2026H1,operating_income,8855.775,百萬元,fr_2026Q2,financial_report,8,2026-08-04,綜合損益表
+2025H1,operating_income,6047.329,百萬元,fr_2026Q2,financial_report,8,2026-08-04,綜合損益表
+2026Q2,net_income_parent,4517.872,百萬元,fr_2026Q2,financial_report,9,2026-08-04,綜合損益表
+2025Q2,net_income_parent,1988.963,百萬元,fr_2026Q2,financial_report,9,2026-08-04,綜合損益表
+2026H1,net_income_parent,7852.037,百萬元,fr_2026Q2,financial_report,9,2026-08-04,綜合損益表
+2025H1,net_income_parent,4722.963,百萬元,fr_2026Q2,financial_report,9,2026-08-04,綜合損益表
+2026Q2,eps,5.2,元,fr_2026Q2,financial_report,9,2026-08-04,綜合損益表
+2025Q2,eps,2.3,元,fr_2026Q2,financial_report,9,2026-08-04,綜合損益表
+2026H1,eps,9.05,元,fr_2026Q2,financial_report,9,2026-08-04,綜合損益表
+2025H1,eps,5.47,元,fr_2026Q2,financial_report,9,2026-08-04,綜合損益表
+2026Q2,gross_margin,37.68,%,fr_2026Q2,financial_report,8,2026-08-04,由損益表金額計算
+2026Q2,operating_margin,19.63,%,fr_2026Q2,financial_report,8,2026-08-04,由損益表金額計算
+2025Q2,gross_margin,39.99,%,fr_2026Q2,financial_report,8,2026-08-04,由損益表金額計算
+2025Q2,operating_margin,17.51,%,fr_2026Q2,financial_report,8,2026-08-04,由損益表金額計算
+2026H1,gross_margin,38.32,%,fr_2026Q2,financial_report,8,2026-08-04,由損益表金額計算
+2026H1,operating_margin,19.04,%,fr_2026Q2,financial_report,8,2026-08-04,由損益表金額計算
+2025H1,gross_margin,40.24,%,fr_2026Q2,financial_report,8,2026-08-04,由損益表金額計算
+2025H1,operating_margin,17.19,%,fr_2026Q2,financial_report,8,2026-08-04,由損益表金額計算
+2026Q3,revenue,32440.238,百萬元,fr_2026Q3,financial_report,8,2026-11-06,綜合損益表
+2025Q3,revenue,17773.911,百萬元,fr_2026Q3,financial_report,8,2026-11-06,綜合損益表
+2026_9M,revenue,78951.792,百萬元,fr_2026Q3,financial_report,8,2026-11-06,綜合損益表
+2025_9M,revenue,52960.953,百萬元,fr_2026Q3,financial_report,8,2026-11-06,綜合損益表
+2026Q3,gross_profit,11896.064,百萬元,fr_2026Q3,financial_report,8,2026-11-06,綜合損益表
+2025Q3,gross_profit,6907.904,百萬元,fr_2026Q3,financial_report,8,2026-11-06,綜合損益表
+2026_9M,gross_profit,29721.128,百萬元,fr_2026Q3,financial_report,8,2026-11-06,綜合損益表
+2025_9M,gross_profit,21068.557,百萬元,fr_2026Q3,financial_report,8,2026-11-06,綜合損益表
+2026Q3,operating_income,6794.916,百萬元,fr_2026Q3,financial_report,8,2026-11-06,綜合損益表
+2025Q3,operating_income,2708.457,百萬元,fr_2026Q3,financial_report,8,2026-11-06,綜合損益表
+2026_9M,operating_income,15650.691,百萬元,fr_2026Q3,financial_report,8,2026-11-06,綜合損益表
+2025_9M,operating_income,8755.786,百萬元,fr_2026Q3,financial_report,8,2026-11-06,綜合損益表
+2026Q3,net_income_parent,6217.878,百萬元,fr_2026Q3,financial_report,9,2026-11-06,綜合損益表
+2025Q3,net_income_parent,2766.103,百萬元,fr_2026Q3,financial_report,9,2026-11-06,綜合損益表
+2026_9M,net_income_parent,14069.915,百萬元,fr_2026Q3,financial_report,9,2026-11-06,綜合損益表
+2025_9M,net_income_parent,7489.066,百萬元,fr_2026Q3,financial_report,9,2026-11-06,綜合損益表
+2026Q3,eps,7.15,元,fr_2026Q3,financial_report,9,2026-11-06,綜合損益表
+2025Q3,eps,3.2,元,fr_2026Q3,financial_report,9,2026-11-06,綜合損益表
+2026_9M,eps,16.21,元,fr_2026Q3,financial_report,9,2026-11-06,綜合損益表
+2025_9M,eps,8.67,元,fr_2026Q3,financial_report,9,2026-11-06,綜合損益表
+2026Q3,gross_margin,36.67,%,fr_2026Q3,financial_report,8,2026-11-06,由損益表金額計算
+2026Q3,operating_margin,20.95,%,fr_2026Q3,financial_report,8,2026-11-06,由損益表金額計算
+2025Q3,gross_margin,38.87,%,fr_2026Q3,financial_report,8,2026-11-06,由損益表金額計算
+2025Q3,operating_margin,15.24,%,fr_2026Q3,financial_report,8,2026-11-06,由損益表金額計算
+2026_9M,gross_margin,37.64,%,fr_2026Q3,financial_report,8,2026-11-06,由損益表金額計算
+2026_9M,operating_margin,19.82,%,fr_2026Q3,financial_report,8,2026-11-06,由損益表金額計算
+2025_9M,gross_margin,39.78,%,fr_2026Q3,financial_report,8,2026-11-06,由損益表金額計算
+2025_9M,operating_margin,16.53,%,fr_2026Q3,financial_report,8,2026-11-06,由損益表金額計算
+2025FY,revenue,70882.0,百萬元,pr_2026-02-26,press_release,1,2026-02-26,新聞稿文字
+2025FY,gross_profit,28198.0,百萬元,pr_2026-02-26,press_release,1,2026-02-26,新聞稿文字
+2025FY,gross_margin,39.8,%,pr_2026-02-26,press_release,1,2026-02-26,新聞稿文字
+2025FY,net_income_parent,10593.0,百萬元,pr_2026-02-26,press_release,1,2026-02-26,新聞稿文字
+2025FY,eps,12.25,元,pr_2026-02-26,press_release,1,2026-02-26,新聞稿文字
+2025Q4,revenue,17921.0,百萬元,pr_2026-02-26,press_release,1,2026-02-26,新聞稿文字
+2025Q4,gross_profit,7129.0,百萬元,pr_2026-02-26,press_release,1,2026-02-26,新聞稿文字
+2025Q4,gross_margin,39.8,%,pr_2026-02-26,press_release,1,2026-02-26,新聞稿文字
+2025Q4,net_income_parent,3103.0,百萬元,pr_2026-02-26,press_release,1,2026-02-26,新聞稿文字
+2025Q4,eps,3.58,元,pr_2026-02-26,press_release,1,2026-02-26,新聞稿文字
+2025FY,cash_dividend,11.2,元,pr_2026-02-26,press_release,1,2026-02-26,董事會提案，待股東會承認
+2026Q1,revenue,20385.0,百萬元,pr_2026-04-30,press_release,1,2026-04-30,新聞稿文字
+2026Q1,gross_profit,7980.0,百萬元,pr_2026-04-30,press_release,1,2026-04-30,新聞稿文字
+2026Q1,gross_margin,39.1,%,pr_2026-04-30,press_release,1,2026-04-30,新聞稿文字
+2026Q1,operating_income,3728.0,百萬元,pr_2026-04-30,press_release,1,2026-04-30,新聞稿文字
+2026Q1,operating_margin,18.3,%,pr_2026-04-30,press_release,1,2026-04-30,新聞稿文字
+2026Q1,net_income_parent,3334.0,百萬元,pr_2026-04-30,press_release,1,2026-04-30,新聞稿文字
+2026Q1,eps,3.85,元,pr_2026-04-30,press_release,1,2026-04-30,新聞稿文字
+2025FY,cash_dividend,11.2,元,pr_2026-05-29,press_release,1,2026-05-29,股東會通過
+2026H1,revenue,46512.0,百萬元,pr_2026-07-31,press_release,1,2026-07-31,新聞稿文字
+2026H1,gross_profit,17825.0,百萬元,pr_2026-07-31,press_release,1,2026-07-31,新聞稿文字
+2026H1,gross_margin,38.3,%,pr_2026-07-31,press_release,1,2026-07-31,新聞稿文字
+2026H1,operating_income,8856.0,百萬元,pr_2026-07-31,press_release,1,2026-07-31,新聞稿文字
+2026H1,operating_margin,19.0,%,pr_2026-07-31,press_release,1,2026-07-31,新聞稿文字
+2026H1,net_income_parent,7852.0,百萬元,pr_2026-07-31,press_release,1,2026-07-31,新聞稿文字
+2026H1,eps,9.05,元,pr_2026-07-31,press_release,1,2026-07-31,新聞稿文字
+2026Q2,revenue,26126.0,百萬元,pr_2026-07-31,press_release,1,2026-07-31,新聞稿文字
+2026Q2,gross_profit,9845.0,百萬元,pr_2026-07-31,press_release,1,2026-07-31,新聞稿文字
+2026Q2,gross_margin,37.7,%,pr_2026-07-31,press_release,1,2026-07-31,新聞稿文字
+2026Q2,operating_income,5127.0,百萬元,pr_2026-07-31,press_release,1,2026-07-31,新聞稿文字
+2026Q2,operating_margin,19.6,%,pr_2026-07-31,press_release,1,2026-07-31,新聞稿文字
+2026Q2,net_income_parent,4518.0,百萬元,pr_2026-07-31,press_release,1,2026-07-31,新聞稿文字
+2026Q2,eps,5.2,元,pr_2026-07-31,press_release,1,2026-07-31,新聞稿文字
+2026_9M,revenue,78952.0,百萬元,pr_2026-10-29,press_release,1,2026-10-29,新聞稿文字
+2026_9M,gross_profit,29721.0,百萬元,pr_2026-10-29,press_release,1,2026-10-29,新聞稿文字
+2026_9M,gross_margin,37.6,%,pr_2026-10-29,press_release,1,2026-10-29,新聞稿文字
+2026_9M,operating_income,15651.0,百萬元,pr_2026-10-29,press_release,1,2026-10-29,新聞稿文字
+2026_9M,operating_margin,19.8,%,pr_2026-10-29,press_release,1,2026-10-29,新聞稿文字
+2026_9M,net_income_parent,14070.0,百萬元,pr_2026-10-29,press_release,1,2026-10-29,新聞稿文字
+2026_9M,eps,16.21,元,pr_2026-10-29,press_release,1,2026-10-29,新聞稿文字
+2026Q3,revenue,32440.0,百萬元,pr_2026-10-29,press_release,1,2026-10-29,新聞稿文字
+2026Q3,gross_profit,11896.0,百萬元,pr_2026-10-29,press_release,1,2026-10-29,新聞稿文字
+2026Q3,gross_margin,36.7,%,pr_2026-10-29,press_release,1,2026-10-29,新聞稿文字
+2026Q3,operating_income,6795.0,百萬元,pr_2026-10-29,press_release,1,2026-10-29,新聞稿文字
+2026Q3,operating_margin,20.9,%,pr_2026-10-29,press_release,1,2026-10-29,新聞稿文字
+2026Q3,net_income_parent,6218.0,百萬元,pr_2026-10-29,press_release,1,2026-10-29,新聞稿文字
+2026Q3,eps,7.15,元,pr_2026-10-29,press_release,1,2026-10-29,新聞稿文字
+2026-01,monthly_revenue,7060.0,百萬元,monthly_revenue_2026,monthly_revenue,2,2026-02-10,月營收表第 2 列
+2026-01,monthly_revenue_yoy,23.14,%,monthly_revenue_2026,monthly_revenue,2,2026-02-10,月營收表第 2 列
+2026-01,ytd_revenue,7060.0,百萬元,monthly_revenue_2026,monthly_revenue,2,2026-02-10,月營收表第 2 列
+2026-01,ytd_revenue_yoy,23.14,%,monthly_revenue_2026,monthly_revenue,2,2026-02-10,月營收表第 2 列
+2026-02,monthly_revenue,5627.0,百萬元,monthly_revenue_2026,monthly_revenue,3,2026-03-10,月營收表第 3 列
+2026-02,monthly_revenue_yoy,6.27,%,monthly_revenue_2026,monthly_revenue,3,2026-03-10,月營收表第 3 列
+2026-02,ytd_revenue,12686.0,百萬元,monthly_revenue_2026,monthly_revenue,3,2026-03-10,月營收表第 3 列
+2026-02,ytd_revenue_yoy,15.04,%,monthly_revenue_2026,monthly_revenue,3,2026-03-10,月營收表第 3 列
+2026-03,monthly_revenue,7699.0,百萬元,monthly_revenue_2026,monthly_revenue,4,2026-04-10,月營收表第 4 列
+2026-03,monthly_revenue_yoy,21.75,%,monthly_revenue_2026,monthly_revenue,4,2026-04-10,月營收表第 4 列
+2026-03,ytd_revenue,20385.0,百萬元,monthly_revenue_2026,monthly_revenue,4,2026-04-10,月營收表第 4 列
+2026-03,ytd_revenue_yoy,17.49,%,monthly_revenue_2026,monthly_revenue,4,2026-04-10,月營收表第 4 列
+2026-04,monthly_revenue,8269.0,百萬元,monthly_revenue_2026,monthly_revenue,5,2026-05-10,月營收表第 5 列
+2026-04,monthly_revenue_yoy,34.61,%,monthly_revenue_2026,monthly_revenue,5,2026-05-10,月營收表第 5 列
+2026-04,ytd_revenue,28655.0,百萬元,monthly_revenue_2026,monthly_revenue,5,2026-05-10,月營收表第 5 列
+2026-04,ytd_revenue_yoy,21.96,%,monthly_revenue_2026,monthly_revenue,5,2026-05-10,月營收表第 5 列
+2026-05,monthly_revenue,7734.0,百萬元,monthly_revenue_2026,monthly_revenue,6,2026-06-10,月營收表第 6 列
+2026-05,monthly_revenue_yoy,32.1,%,monthly_revenue_2026,monthly_revenue,6,2026-06-10,月營收表第 6 列
+2026-05,ytd_revenue,36389.0,百萬元,monthly_revenue_2026,monthly_revenue,6,2026-06-10,月營收表第 6 列
+2026-05,ytd_revenue_yoy,23.99,%,monthly_revenue_2026,monthly_revenue,6,2026-06-10,月營收表第 6 列
+2026-06,monthly_revenue,10123.0,百萬元,monthly_revenue_2026,monthly_revenue,7,2026-07-10,月營收表第 7 列
+2026-06,monthly_revenue_yoy,73.39,%,monthly_revenue_2026,monthly_revenue,7,2026-07-10,月營收表第 7 列
+2026-06,ytd_revenue,46512.0,百萬元,monthly_revenue_2026,monthly_revenue,7,2026-07-10,月營收表第 7 列
+2026-06,ytd_revenue_yoy,32.18,%,monthly_revenue_2026,monthly_revenue,7,2026-07-10,月營收表第 7 列
+2026-07,monthly_revenue,11272.0,百萬元,monthly_revenue_2026,monthly_revenue,8,2026-08-10,月營收表第 8 列
+2026-07,monthly_revenue_yoy,87.58,%,monthly_revenue_2026,monthly_revenue,8,2026-08-10,月營收表第 8 列
+2026-07,ytd_revenue,57784.0,百萬元,monthly_revenue_2026,monthly_revenue,8,2026-08-10,月營收表第 8 列
+2026-07,ytd_revenue_yoy,40.26,%,monthly_revenue_2026,monthly_revenue,8,2026-08-10,月營收表第 8 列
+2026-08,monthly_revenue,10419.0,百萬元,monthly_revenue_2026,monthly_revenue,9,2026-09-10,月營收表第 9 列
+2026-08,monthly_revenue_yoy,87.52,%,monthly_revenue_2026,monthly_revenue,9,2026-09-10,月營收表第 9 列
+2026-08,ytd_revenue,68203.0,百萬元,monthly_revenue_2026,monthly_revenue,9,2026-09-10,月營收表第 9 列
+2026-08,ytd_revenue_yoy,45.88,%,monthly_revenue_2026,monthly_revenue,9,2026-09-10,月營收表第 9 列
+2026-09,monthly_revenue,10749.0,百萬元,monthly_revenue_2026,monthly_revenue,10,2026-10-10,月營收表第 10 列
+2026-09,monthly_revenue_yoy,73.14,%,monthly_revenue_2026,monthly_revenue,10,2026-10-10,月營收表第 10 列
+2026-09,ytd_revenue,78952.0,百萬元,monthly_revenue_2026,monthly_revenue,10,2026-10-10,月營收表第 10 列
+2026-09,ytd_revenue_yoy,49.08,%,monthly_revenue_2026,monthly_revenue,10,2026-10-10,月營收表第 10 列
+2026-10,monthly_revenue,11336.0,百萬元,monthly_revenue_2026,monthly_revenue,11,2026-11-10,月營收表第 11 列
+2026-10,monthly_revenue_yoy,88.42,%,monthly_revenue_2026,monthly_revenue,11,2026-11-10,月營收表第 11 列
+2026-10,ytd_revenue,90288.0,百萬元,monthly_revenue_2026,monthly_revenue,11,2026-11-10,月營收表第 11 列
+2026-10,ytd_revenue_yoy,53.09,%,monthly_revenue_2026,monthly_revenue,11,2026-11-10,月營收表第 11 列
+2026-11,monthly_revenue,11694.0,百萬元,monthly_revenue_2026,monthly_revenue,12,2026-12-10,月營收表第 12 列
+2026-11,monthly_revenue_yoy,97.54,%,monthly_revenue_2026,monthly_revenue,12,2026-12-10,月營收表第 12 列
+2026-11,ytd_revenue,101982.0,百萬元,monthly_revenue_2026,monthly_revenue,12,2026-12-10,月營收表第 12 列
+2026-11,ytd_revenue_yoy,57.14,%,monthly_revenue_2026,monthly_revenue,12,2026-12-10,月營收表第 12 列

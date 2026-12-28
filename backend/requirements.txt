@@ -1,0 +1,8 @@
+fastapi==0.169.1
+uvicorn==0.54.0
+pydantic==2.13.5
+duckdb==2.0.1
+pymupdf==2.3
+pdfplumber==0.11.10
+httpx==0.29.0
+pytest==9.1.1
