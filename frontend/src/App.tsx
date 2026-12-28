@@ -30,7 +30,7 @@ export default function App() {
 
   useEffect(() => { api.timeline().then(setEvents).catch(() => setEvents([])) }, [])
   useEffect(() => { api.corpus(asOf).then(setCorpus).catch(() => setCorpus(null)) }, [asOf])
-  useEffect(() => { if (turns.length) endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }) }, [turns])
+  useEffect(() => { if (turns.length) endRef.current?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' }) }, [turns])
 
   async function ask(q: string) {
     const question = q.trim()
@@ -51,17 +51,24 @@ export default function App() {
     }
   }
 
+  const chips = (
+    <div className="chips" role="group" aria-label="建議問題">
+      {SUGGESTED.map(s => <button key={s} className="chip" onClick={() => ask(s)} disabled={busy}>{s}</button>)}
+    </div>
+  )
+
   return (
     <div className="app">
       <header className="top">
-        <div className="brand">
-          <span className="mark">IR</span>
-          <div>
-            <h1>研華 IR AI Assistant</h1>
-            <p>依時間點回答的投資人問答 · Prototype（Sprint 3：可追問、敏感題拒答）</p>
-          </div>
-        </div>
-        <div className="api-note">資料來源：研華官方 IR 公開資訊</div>
+        <svg width="30" height="38" viewBox="0 0 30 38" aria-hidden="true">
+          <rect width="30" height="32" fill="var(--neon)" />
+          <rect x="6" y="8" width="18" height="4" fill="var(--on-neon)" />
+          <rect x="6" y="16" width="11" height="4" fill="var(--on-neon)" />
+          <rect x="6" y="28" width="6" height="10" fill="var(--signal)" />
+        </svg>
+        <h1>研華 IR AI Assistant</h1>
+        <div className="status label"><i aria-hidden="true" />Prototype</div>
+        <div className="src label">資料來源：研華官方 IR 公開資訊</div>
       </header>
 
       <Timeline events={events} asOf={asOf} onChange={setAsOf} corpus={corpus} maxDate={MAX_DATE} />
@@ -70,38 +77,38 @@ export default function App() {
         <section className="chat">
           {turns.length === 0 && (
             <div className="empty">
-              <h2>想了解研華的什麼？</h2>
-              <p>先在上方選擇「資料截至」日期，再提問。回答只會用當天以前公開的財報、法說會、新聞稿與年報，並附上出處頁碼。</p>
+              <h2><span>Pick a date.</span><span className="neon">Ask the record.</span></h2>
+              <p>想了解研華的什麼？先選「資料截至」日期，再提問。回答只用當天以前公開的財報、法說會、新聞稿與年報，並附上出處頁碼。</p>
+              {chips}
             </div>
           )}
 
           {turns.map((t, i) => (
             <div key={i} className="turn">
-              <div className="q"><span>{t.q}</span><em>截至 {t.asOf.replaceAll('-', '/')}</em></div>
+              <div className="q"><span>{t.q}</span><em>AS OF {t.asOf.replaceAll('-', '/')}</em></div>
               {t.error && <div className="a error">無法連線到後端：{t.error}</div>}
-              {!t.a && !t.error && <div className="a loading" role="status" aria-label="正在查資料"><span /><span /><span /></div>}
+              {!t.a && !t.error && <div className="a loading" role="status">正在查資料<i aria-hidden="true" /></div>}
               {t.a && <AnswerCard a={t.a} onSource={c => setSource({ c, asOf: t.asOf })} active={source?.c} />}
             </div>
           ))}
           <div ref={endRef} />
 
           <div className="composer">
-            <div className="chips">
-              {SUGGESTED.map(s => <button key={s} onClick={() => ask(s)} disabled={busy}>{s}</button>)}
-            </div>
+            {turns.length > 0 && chips}
             <form onSubmit={e => { e.preventDefault(); ask(input) }}>
-              <input value={input} onChange={e => setInput(e.target.value)} placeholder="輸入問題，例如：第二季營業利益率？（中英文皆可）" />
-              <button type="submit" disabled={busy || !input.trim()}>送出</button>
+              <input value={input} onChange={e => setInput(e.target.value)} aria-label="輸入問題" placeholder="例如：第二季營業利益率？（中英文皆可）" />
+              <button type="submit" className="send" aria-label="送出" disabled={busy || !input.trim()}>↵</button>
             </form>
           </div>
         </section>
 
-        <aside className="source">
-          <div className="eyebrow">來源原文</div>
+        <aside className={`source ${source ? 'filled' : ''}`}>
+          <div className="label">Source — 來源原文</div>
           {source ? (
             <>
-              <h3>{source.c.title}</h3>
+              <h3>{source.c.doc_type === 'monthly_revenue' ? source.c.title : <>{source.c.doc_id}<span className="neon">.pdf</span></>}</h3>
               <p className="meta">
+                {source.c.doc_type !== 'monthly_revenue' && <>{source.c.title}<br /></>}
                 公開日 {source.c.published_at.replaceAll('-', '/')}{source.c.page ? ` · 第 ${source.c.page} 頁` : ''}
               </p>
               {source.c.doc_type === 'monthly_revenue' ? (
@@ -129,9 +136,9 @@ function SourceView({ c, asOf }: { c: Citation; asOf: string }) {
   }, [tab, src, c, asOf])
   return (
     <>
-      <div className="tabs">
-        <button className={tab === 'pdf' ? 'on' : ''} onClick={() => setTab('pdf')}>PDF 原檔</button>
-        <button className={tab === 'text' ? 'on' : ''} onClick={() => setTab('text')}>AI 讀到的文字</button>
+      <div className="switch" role="group" aria-label="來源顯示方式">
+        <button aria-pressed={tab === 'pdf'} onClick={() => setTab('pdf')}>PDF 原檔</button>
+        <button aria-pressed={tab === 'text'} onClick={() => setTab('text')}>AI 讀到的文字</button>
       </div>
       {tab === 'pdf'
         ? <iframe title="source" src={api.fileUrl(c, asOf)} />
@@ -146,6 +153,19 @@ const REFUSED_TITLE = {
   undisclosed: ['僅能回答已公開資訊', 'Public information only'],
 }
 
+// 不是正常回答的類型，用文字標籤說明，不靠顏色區分
+const TYPE_TAG: Record<string, [string, string]> = {
+  not_published: ['尚未公布', 'Not published yet'],
+  not_found: ['查無資料', 'Not found'],
+  out_of_scope: ['超出範圍', 'Out of scope'],
+}
+
+/** 把「7.15 元」拆成數字與單位，單位用 neon。 */
+function Display({ text }: { text: string }) {
+  const m = text.match(/^(.*\d)(\D*)$/)
+  return <b>{m ? <>{m[1]}<em>{m[2].trim()}</em></> : text}</b>
+}
+
 function AnswerCard({ a, onSource, active }: { a: Answer; onSource: (c: Citation) => void; active?: Citation }) {
   return (
     <div className={`a ${a.type}`}>
@@ -153,14 +173,14 @@ function AnswerCard({ a, onSource, active }: { a: Answer; onSource: (c: Citation
         <div className="figs">
           {a.figures.map(f => (
             <div key={f.metric + f.period} className="fig">
-              <span className="fl">{f.label}</span>
-              <b>{f.display}</b>
-              <span className="fp">{f.period_label}</span>
+              <Display text={f.display} />
+              <span>{f.label}<br />{f.period_label}</span>
             </div>
           ))}
         </div>
       )}
-      {a.refused && <div className="notice">{REFUSED_TITLE[a.refusal_reason ?? 'undisclosed'][a.lang === 'zh' ? 0 : 1]}</div>}
+      {a.refused && <div className="tag">{REFUSED_TITLE[a.refusal_reason ?? 'undisclosed'][a.lang === 'zh' ? 0 : 1]}</div>}
+      {TYPE_TAG[a.type] && <div className="tag">{TYPE_TAG[a.type][a.lang === 'zh' ? 0 : 1]}</div>}
       {a.interpreted && <div className="interp">{a.lang === 'zh' ? '理解為：' : 'Understood as: '}{a.interpreted}</div>}
       <p className={a.points.length ? 'lead' : ''}>{a.answer}</p>
       {a.points.length > 0 && (
@@ -180,7 +200,7 @@ function AnswerCard({ a, onSource, active }: { a: Answer; onSource: (c: Citation
         <div className="cites">
           {a.citations.map(c => (
             <button key={c.doc_id + c.page} onClick={() => onSource(c)}
-              className={active && active.doc_id === c.doc_id && active.page === c.page ? 'on' : ''}>
+              className={active && active.doc_id === c.doc_id && active.page === c.page ? 'chip on' : 'chip'}>
               {a.points.length > 0 && <b>{c.id}</b>}{c.title}{c.page ? ` p.${c.page}` : ''}
             </button>
           ))}
