@@ -4,7 +4,7 @@ from datetime import date
 import pytest
 from fastapi.testclient import TestClient
 
-from app import llm, store
+from app import llm, prompts, store
 from app.answer import answer
 from app.main import app
 from app.nlu import summary_event
@@ -24,7 +24,9 @@ def chunk(**k):
 def fake(monkeypatch):
     """fake(生成結果, 複核結果)：複核結果給 None 代表複核模型不可用。"""
     def setup(out, verdicts=()):
-        def gen(model, *_):
+        def gen(model, system, *_):
+            if system == prompts.CLASSIFY_SYSTEM:          # 判斷層退回規則
+                raise llm.LLMUnavailable("測試")
             if model == llm.review_model():
                 if verdicts is None:
                     raise llm.LLMUnavailable("忙線")

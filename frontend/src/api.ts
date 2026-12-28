@@ -5,7 +5,7 @@ export type Citation = { id: number; doc_id: string; title: string; page: number
 export type Point = { text: string; citations: number[] }
 export type Source = { doc_id: string; page: number; title: string; text: string }
 export type Answer = {
-  question: string; lang: 'zh' | 'en'; as_of: string; type: string; answer: string
+  question: string; interpreted: string | null; cached: boolean; lang: 'zh' | 'en'; as_of: string; type: string; answer: string
   points: Point[]; figures: Figure[]; citations: Citation[]; refused: boolean; disclaimer: string
   refusal_reason: 'forecast' | 'advice' | 'undisclosed' | null; validated: boolean; reviewed: boolean | null
 }
@@ -19,10 +19,10 @@ async function j<T>(res: Promise<Response>): Promise<T> {
 export const api = {
   timeline: () => j<EventItem[]>(fetch('/api/timeline')),
   corpus: (asOf: string) => j<Corpus>(fetch(`/api/corpus?as_of=${asOf}`)),
-  ask: (question: string, asOf: string) =>
+  ask: (question: string, asOf: string, previous?: string) =>
     j<Answer>(fetch('/api/ask', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ question, as_of: asOf }),
+      body: JSON.stringify({ question, as_of: asOf, previous }),
     })),
   source: (c: Citation, asOf: string) => j<Source>(fetch(`/api/source/${c.doc_id}/${c.page}?as_of=${asOf}`)),
   fileUrl: (c: Citation, asOf: string) =>

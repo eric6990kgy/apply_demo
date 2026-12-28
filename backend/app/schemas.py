@@ -40,6 +40,7 @@ class Point(BaseModel):
 
 class Answer(BaseModel):
     question: str
+    interpreted: str | None = None      # 追問時，系統補齊後的完整問題
     lang: Literal["zh", "en"]
     as_of: str
     type: AnswerType
@@ -53,6 +54,7 @@ class Answer(BaseModel):
     refusal_reason: Literal["forecast", "advice", "undisclosed"] | None = None
     validated: bool = True              # 回答裡的數字都出自來源
     reviewed: bool | None = None        # 第二模型複核；None 代表不適用（數字題）
+    cached: bool = False                # 敘述內容取自快取，沒有重新生成
     disclaimer: str
 
 

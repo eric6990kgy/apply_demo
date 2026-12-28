@@ -40,7 +40,8 @@ export default function App() {
     const idx = turns.length
     setTurns(t => [...t, { q: question, asOf }])
     try {
-      const a = await api.ask(question, asOf)
+      const last = turns.at(-1)
+      const a = await api.ask(question, asOf, last?.a?.interpreted ?? last?.q)
       setTurns(t => t.map((x, i) => (i === idx ? { ...x, a } : x)))
       if (a.citations[0]) setSource({ c: a.citations[0], asOf })
     } catch (e) {
@@ -57,7 +58,7 @@ export default function App() {
           <span className="mark">IR</span>
           <div>
             <h1>研華 IR AI Assistant</h1>
-            <p>依時間點回答的投資人問答 · Prototype（Sprint 2：財務數字與敘述題）</p>
+            <p>依時間點回答的投資人問答 · Prototype（Sprint 3：可追問、敏感題拒答）</p>
           </div>
         </div>
         <div className="api-note">資料來源：研華官方 IR 公開資訊</div>
@@ -160,6 +161,7 @@ function AnswerCard({ a, onSource, active }: { a: Answer; onSource: (c: Citation
         </div>
       )}
       {a.refused && <div className="notice">{REFUSED_TITLE[a.refusal_reason ?? 'undisclosed'][a.lang === 'zh' ? 0 : 1]}</div>}
+      {a.interpreted && <div className="interp">{a.lang === 'zh' ? '理解為：' : 'Understood as: '}{a.interpreted}</div>}
       <p className={a.points.length ? 'lead' : ''}>{a.answer}</p>
       {a.points.length > 0 && (
         <ul className="points">
@@ -186,6 +188,7 @@ function AnswerCard({ a, onSource, active }: { a: Answer; onSource: (c: Citation
       )}
       <small>
         {a.lang === 'zh' ? `資料截至 ${a.as_of.replaceAll('-', '/')}。` : `Data as of ${a.as_of.replaceAll('-', '/')}. `}
+        {a.cached && (a.lang === 'zh' ? '取自先前產生並複核過的回答。' : 'Served from a previously reviewed answer. ')}
         {a.reviewed === false && (a.lang === 'zh' ? '第二模型複核暫時無法使用，請自行核對來源。' : 'Second-model review was unavailable; please check the sources. ')}
         {a.disclaimer}
       </small>

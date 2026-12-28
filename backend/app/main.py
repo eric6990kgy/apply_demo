@@ -18,7 +18,7 @@ from .schemas import Answer
 ROOT = Path(__file__).resolve().parents[2]
 LOG_DB = ROOT / "data" / "index" / "app.db"
 
-app = FastAPI(title="Advantech IR AI Assistant (prototype)", version="0.2.0-s2")
+app = FastAPI(title="Advantech IR AI Assistant (prototype)", version="0.3.0-s3")
 app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
                    allow_methods=["*"], allow_headers=["*"])
 
@@ -37,6 +37,7 @@ def _log(q: str, as_of: date, res: dict) -> None:
 class AskIn(BaseModel):
     question: str = Field(min_length=1, max_length=500)
     as_of: date | None = None
+    previous: str | None = Field(default=None, max_length=500)     # 上一題，供追問補齊
 
 
 @app.get("/api/health")
@@ -57,7 +58,7 @@ def get_corpus(as_of: date | None = None):
 @app.post("/api/ask", response_model=Answer)
 def ask(body: AskIn):
     as_of = body.as_of or date.today()
-    res = answer(body.question, as_of)
+    res = answer(body.question, as_of, previous=body.previous)
     _log(body.question, as_of, res)
     return res
 

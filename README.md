@@ -4,7 +4,7 @@
 
 - 規格書：研華 IR AI Assistant Prototype 計畫書 → Spec 分頁
 - 開發方式：敏捷，每個 Sprint 交付一段可 demo 的功能，紀錄見 `docs/sprint-log.md`
-- 目前進度：Sprint 2（財務數字題與敘述題，附來源頁碼）
+- 目前進度：Sprint 3（LLM 判斷題型、追問、敏感題拒答、快取）
 
 ## 架構
 
@@ -23,9 +23,11 @@
 
 ## 問答流程
 
-1. **敏感過濾**：投資建議、預測類問題直接拒答，不查資料。
-2. **財務數字題**：查 `metrics` 表，套固定句型，不經過 LLM。
-3. **敘述題**：檢索官方文件段落 → LLM 依段落回答 → 數字驗證器刪掉沒有出處的數字 → 第二個模型逐句複核。
+1. **敏感規則**：投資建議、預測類問題直接拒答，不查資料。
+2. **LLM 判斷**：分出題型、指標、期間，並把追問補成完整問題。實際日期由程式換算；LLM 也能判定拒答，任一方判定敏感就拒答。LLM 忙線時退回規則。
+3. **數字題與比較題**：查 `metrics` 表，變動由程式計算，套固定句型。
+4. **公布時程題**：查揭露事件。
+5. **敘述題與摘要題**：檢索官方文件段落 → LLM 依段落回答 → 數字驗證器刪掉沒有出處的數字 → 第二個模型逐句複核。
 
 所有 prompt 集中在 `backend/app/prompts.py`。所有題型都回傳同一個格式，定義在 `backend/app/schemas.py`：
 
@@ -37,6 +39,10 @@
 | `figures` | 數字卡片，值來自查表 |
 | `citations` | 文件、頁碼、公開日 |
 | `validated`、`reviewed` | 數字是否全有出處、是否經第二模型複核 |
+
+**快取**：判斷結果與複核過的敘述回答存在 `data/index/cache.db`。資料、prompt 或模型改變就自動失效；沒找到答案或未經複核的結果不存。刪掉這個檔案即可清空。
+
+**額度**：Gemini 免費額度是每個模型每分鐘 15 次。用完時會自動換另一個模型，複核一定和回答用不同的模型。
 
 向量索引用 DuckDB 而不是計畫書寫的 Chroma：資料只有約 650 段，少一個套件，時間點過濾也能和查表寫在同一層。
 
@@ -67,6 +73,9 @@ powershell -ExecutionPolicy Bypass -File scripts\start_frontend.ps1   # 視窗 2
 | T4 `test_t4_asof.py` | 2026 全年逐日掃描，任何查詢都拿不到未來資料 |
 | T5 `test_t5_validator_and_api.py` | 數字驗證器擋下錯誤數字、API 回應 |
 | T2、S2 `test_s2_narrative.py` | 頁數一致、統一格式、無出處的句子會被刪除、檢索不回傳未來文件 |
+| S3 `test_s3_intent.py` | 期間換算、比較計算、追問、快取失效、模型切換 |
 | T5b `test_s1_fixes.py` | 「最新一季」附未公布說明、未公開標題不外洩、預測題拒答 |
 
 檢索評測（T6，會呼叫 API）：`backend\.venv\Scripts\python.exe eval\run_retrieval.py`，目前 19/20，門檻 18/20。
+
+路由評測（T7）：`backend\.venv\Scripts\python.exe eval\run_routes.py`，目前 40/40，其中敏感題 10/10，門檻 95% 與全數拒答。

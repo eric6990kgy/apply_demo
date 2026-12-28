@@ -85,6 +85,18 @@ def expected_release(metric: str, period: str, as_of: date) -> date | None:
     return d if d and d > as_of and (d - period_end(period)).days <= 100 else None
 
 
+def release_dates(period: str) -> dict[str, date]:
+    """某一季的財報數字與法說會日期。這是揭露時程，不含任何內容，不受 as_of 限制。"""
+    out = {}
+    d = _q("SELECT min(published_at) FROM metrics WHERE metric='revenue' AND period=?", [period])[0][0]
+    if d and (d - period_end(period)).days <= 100:
+        out["figures"] = d
+    d = _q("SELECT min(published_at) FROM documents WHERE doc_type='slides' AND period=?", [period])[0][0]
+    if d:
+        out["call"] = d
+    return out
+
+
 def disclosure_status(period: str, as_of: date) -> dict:
     """某期間在 as_of 當下公開到哪一步，以及之後（已排定）的公開事件。"""
     rows = _q("""SELECT d.published_at, e.type, d.title FROM documents d JOIN events e USING(doc_id)
@@ -197,6 +209,11 @@ def document(doc_id: str) -> dict | None:
 def timeline() -> list[dict]:
     rows = _q("SELECT date, type, title, doc_id FROM events ORDER BY date, type", [])
     return [dict(date=r[0].isoformat(), type=r[1], title=r[2], doc_id=r[3]) for r in rows]
+
+
+def latest_published(as_of: date) -> date | None:
+    """as_of 當下最新一份文件的公開日，代表資料狀態。"""
+    return _q("SELECT max(published_at) FROM documents WHERE published_at <= ?", [as_of])[0][0]
 
 
 def corpus(as_of: date) -> dict:

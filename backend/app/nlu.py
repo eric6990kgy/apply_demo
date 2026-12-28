@@ -48,10 +48,15 @@ FORECAST = re.compile(
 SCHEDULE = re.compile(r"(?:何時|什麼時候|哪一?天|幾號).*(?:公布|公告|發布|公開)|\bwhen\b.*\b(?:release|report|publish|announce)")
 
 
+# 問公司已公布的官方展望，不是要我們預測：放行，由敘述題引用原文
+OFFICIAL_OUTLOOK = re.compile(r"(?:官方|公司|管理階層|管理層|法說會?|研華).{0,14}(?:展望|指引)|\bcompany(?:'s)? (?:guidance|outlook)|\bmanagement(?:'s)? (?:guidance|outlook)"
+                              r"|\bofficial (?:guidance|outlook)", re.I)
+
+
 def is_forecast(question: str) -> bool:
     """敏感過濾（預測類）：在解析指標與查資料之前執行。"""
     q = question.lower()
-    return bool(FORECAST.search(q)) and not SCHEDULE.search(q)
+    return bool(FORECAST.search(q)) and not SCHEDULE.search(q) and not OFFICIAL_OUTLOOK.search(question)
 
 
 ADVICE = re.compile(
@@ -85,7 +90,7 @@ def is_narrative(question: str) -> bool:
     return bool(NARRATIVE.search(question))
 
 
-def _relative_year(q: str) -> int | None:
+def relative_year(q: str) -> int | None:
     """去年 → -1、今年 → 0。「比去年」「較去年同期」是比較對象，不是所問的年度。"""
     ql = q.lower()
     if re.search(r"(?<![比較與跟和])前年(?!同期)", q):
@@ -118,7 +123,7 @@ def parse(question: str, as_of: date) -> Parsed:
                 continue
             p.metrics.append(metric)
     p.yoy = bool(re.search(r"年增|年成長|yoy|year[- ]over[- ]year", ql))
-    year, rel = _year(q), _relative_year(q)
+    year, rel = _year(q), relative_year(q)
     if year is None and rel is not None and "cash_dividend" not in p.metrics:
         year = as_of.year + rel
 

@@ -8,7 +8,8 @@ import re
 from datetime import date
 
 from . import llm, narrative, store
-from .nlu import detect_lang, is_advice, is_forecast, is_narrative, parse, summary_event
+from .intent import REFUSE, Intent, classify
+from .nlu import detect_lang, is_advice, is_forecast
 from .schemas import finalize
 from .validator import number_tokens, validate_numbers  # noqa: F401
 
@@ -105,7 +106,72 @@ def _figure(row: store.MetricRow, lang: str) -> dict:
                 value=row.value, unit=row.unit, display=fmt_value(row, lang))
 
 
-def _narrative(question: str, base: dict, as_of: date, p) -> dict:
+def _base_period(period: str, compare: str) -> str | None:
+    if compare == "yoy":
+        return f"{int(period[:4]) - 1}{period[4:]}"
+    if re.fullmatch(r"\d{4}Q[1-4]", period):
+        y, q = int(period[:4]), int(period[-1])
+        return f"{y}Q{q - 1}" if q > 1 else f"{y - 1}Q4"
+    return None
+
+
+def _compare(row: store.MetricRow, compare: str, as_of: date, lang: str) -> tuple[str, list[dict], list[dict]]:
+    """與去年同期或上一季比較。變動由程式計算，比率類用百分點。"""
+    name = METRIC_NAME[row.metric][0 if lang == "zh" else 1]
+    base_p = _base_period(row.period, compare)
+    base = store.get_metric(row.metric, base_p, as_of) if base_p else None
+    if base is None or base.value == 0:
+        return ("收錄的公開資料中沒有比較期的數字，無法計算變動。" if lang == "zh" else
+                " The comparison period isn't in the disclosures covered here, so no change can be calculated."), [], []
+    diff = row.value - base.value
+    ratio = row.unit == "%"
+    change = round(diff if ratio else diff / abs(base.value) * 100, 1)
+    label = {"yoy": ("年增減", "YoY change"), "qoq": ("季增減", "QoQ change")}[compare][0 if lang == "zh" else 1]
+    if lang == "zh":
+        unit = " 個百分點" if ratio else "%"
+        verb = "增加" if change > 0 else "減少" if change < 0 else "持平"
+        text = (f"{name}較 {period_label(base_p, lang)}的 {fmt_value(base, lang)}{verb}"
+                + (f" {abs(change):.1f}{unit}。" if change else "。"))
+    else:
+        unit = " percentage points" if ratio else "%"
+        verb = "up" if change > 0 else "down" if change < 0 else "flat"
+        text = (f" {name} was {verb}" + (f" {abs(change):.1f}{unit}" if change else "")
+                + f" from {fmt_value(base, lang)} in {period_label(base_p, lang)}.")
+    fig = dict(metric=f"{row.metric}_{compare}", label=f"{name}{label}" if lang == "zh" else f"{name} {label}",
+               period=row.period, period_label=period_label(row.period, lang), value=change,
+               unit="百分點" if ratio else "%", display=f"{change:+.1f}" + (unit if ratio else "%"))
+    return text, [fig], [_citation(base)]
+
+
+def _timing(base: dict, as_of: date, p: Intent) -> dict:
+    """財報與法說會何時公布：查揭露時程，不經過 LLM。"""
+    lang = base["lang"]
+    period = p.period if p.period and re.fullmatch(r"\d{4}Q[1-4]", p.period) else None
+    if not period:                                  # 沒說哪一季：還沒公布的那一季，否則最新一季
+        latest = store.latest_period("revenue", as_of)
+        ended = store.last_ended_quarter(as_of)
+        period = ended if store.expected_release("revenue", ended, as_of) else latest
+    label = period_label(period, lang)
+    dates = store.release_dates(period)
+    if not dates:
+        text = (f"收錄的公開資料中沒有 {label}的公布時程。{CONTACT[lang]}" if lang == "zh" else
+                f"The disclosures covered here don't include a release schedule for {label}. {CONTACT[lang]}")
+        return {**base, "type": "not_found", "route": "timing", "answer": text, "period": period}
+    parts = []
+    for key, d in dates.items():
+        past = d <= as_of
+        if lang == "zh":
+            parts.append({"figures": "財報數字", "call": "法說會"}[key] + (f"已於 {fmt_date(d, lang)} " if past else f"預計 {fmt_date(d, lang)} ")
+                         + {"figures": "公布", "call": "舉行"}[key])
+        else:
+            parts.append({"figures": "results ", "call": "the earnings call "}[key]
+                         + {"figures": "were released on " if past else "are scheduled for ",
+                            "call": "was held on " if past else "is scheduled for "}[key] + fmt_date(d, lang))
+    text = f"研華 {label}的" + "，".join(parts) + "。" if lang == "zh" else f"For {label}, " + " and ".join(parts) + "."
+    return {**base, "type": "metric", "route": "timing", "answer": text, "period": period}
+
+
+def _narrative(question: str, base: dict, as_of: date, p: Intent) -> dict:
     lang = base["lang"]
     base = {**base, "route": "narrative"}
     period = p.period if p.period and re.fullmatch(r"\d{4}Q[1-4]", p.period) else None
@@ -115,10 +181,11 @@ def _narrative(question: str, base: dict, as_of: date, p) -> dict:
         return {**base, "type": "not_published", "period": period, "answer":
                 f"截至 {d}，研華尚未公布 {label}的財報，預計 {r} 公布。" if lang == "zh" else
                 f"As of {d}, Advantech has not yet reported {label}; results are scheduled for {r}."}
-    if not period and not summary_event(question) and re.search(r"最新|最近|上一季|上季|\blatest\b|\blast quarter\b|\brecent", question.lower()):
+    if not period and p.route != "summary" and (p.relative == "latest_quarter" and p.source == "llm" or re.search(
+            r"最新|最近|上一季|上季|\blatest\b|\blast quarter\b|\brecent", question.lower())):
         period = store.latest_period("revenue", as_of)
     try:
-        out = narrative.run(question, lang, as_of, period)
+        out = narrative.run(question, lang, as_of, period, p.event if p.route == "summary" else None)
     except llm.LLMUnavailable as e:
         narrative.log.warning("LLM 不可用：%s", e)
         out = {"type": "error", "answer": None}
@@ -136,11 +203,11 @@ def _narrative(question: str, base: dict, as_of: date, p) -> dict:
     return {**base, **out, "period": period}
 
 
-def answer(question: str, as_of: date, rewrite=None) -> dict:
-    return finalize(_answer(question, as_of, rewrite))
+def answer(question: str, as_of: date, rewrite=None, previous: str | None = None) -> dict:
+    return finalize(_answer(question, as_of, rewrite, previous))
 
 
-def _answer(question: str, as_of: date, rewrite=None) -> dict:
+def _answer(question: str, as_of: date, rewrite, previous: str | None) -> dict:
     """rewrite：可選的 LLM 改寫函式（S2 起使用），輸入範本回答與事實，回傳改寫後文字。"""
     lang = detect_lang(question)
     base = dict(question=question, lang=lang, as_of=as_of.isoformat(), refused=False,
@@ -151,9 +218,19 @@ def _answer(question: str, as_of: date, rewrite=None) -> dict:
         return {**base, "type": "refused", "answer": REFUSAL[reason][lang], "refused": True,
                 "refusal_reason": reason, "route": "sensitive"}
 
-    p = parse(question, as_of)
-    if not p.metrics or is_narrative(question) or summary_event(question):
-        return _narrative(question, base, as_of, p)
+    p = classify(question, as_of, previous)
+    if p.question != question:
+        base["interpreted"] = p.question
+    if p.route in REFUSE:
+        reason = REFUSE[p.route]
+        return {**base, "type": "refused", "answer": REFUSAL[reason][lang], "refused": True,
+                "refusal_reason": reason, "route": "sensitive"}
+    if p.route == "out_of_scope":
+        return {**base, "type": "out_of_scope", "answer": FIXED["out_of_scope"][lang], "route": "out_of_scope"}
+    if p.route == "timing":
+        return _timing(base, as_of, p)
+    if p.route != "metric":
+        return _narrative(p.question, base, as_of, p)
 
     kind = "month" if p.monthly else "quarter"
     anchor = p.metrics[0]
@@ -222,6 +299,14 @@ def _answer(question: str, as_of: date, rewrite=None) -> dict:
             text += " (" + ("approved at the AGM" if "股東會通過" in r.note else "proposed by the board, pending AGM approval") + ")"
         if pr_only:
             text += " This figure comes from the board-day press release; the full financial report is not yet published."
+
+    if p.compare and not p.monthly and "cash_dividend" not in p.metrics:
+        base["route"] = "compare"
+        for r in rows:
+            t, figs, extra = _compare(r, p.compare, as_of, lang)
+            text += t
+            figures += figs
+            cites += [c for c in extra if c not in cites]
 
     pending = store.last_ended_quarter(as_of)
     if p.relative == "latest_quarter" and pending > period:      # 問「最新」但上一季已結束、數字還沒出來

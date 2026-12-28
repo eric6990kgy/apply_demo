@@ -43,7 +43,7 @@ def review_model() -> str:
     return setting("GEMINI_REVIEW_MODEL", "gemini-3.1-flash-lite")
 
 
-def _post(path: str, body: dict, timeout: float, retries: int, wait: float) -> dict:
+def _post(path: str, body: dict, timeout: float, retries: int, wait: float, wait_quota: bool = False) -> dict:
     key = setting("GEMINI_API_KEY")
     if not key:
         raise LLMUnavailable("尚未設定 GEMINI_API_KEY")
@@ -54,7 +54,8 @@ def _post(path: str, body: dict, timeout: float, retries: int, wait: float) -> d
             if r.status_code == 200:
                 return r.json()
             reason = f"HTTP {r.status_code}"
-            if r.status_code not in RETRYABLE:
+            # 免費額度是每分鐘計算，馬上重試沒有用；互動時直接交給呼叫端換模型
+            if r.status_code not in RETRYABLE or (r.status_code == 429 and not wait_quota):
                 break
         except httpx.HTTPError as e:
             reason = type(e).__name__
@@ -76,10 +77,21 @@ def generate_json(model: str, system: str, user: str, schema: dict) -> dict:
         raise LLMUnavailable("模型回傳格式不正確") from e
 
 
+def generate_any(models: list[str], system: str, user: str, schema: dict) -> tuple[dict, str]:
+    """依序嘗試，前一個忙線或額度用完就換下一個。回傳結果與實際使用的模型。"""
+    for i, model in enumerate(models):
+        try:
+            return generate_json(model, system, user, schema), model
+        except LLMUnavailable:
+            if i == len(models) - 1:
+                raise
+    raise LLMUnavailable("沒有指定模型")
+
+
 def embed(texts: list[str], batch: bool = False) -> list[list[float]]:
     """batch=True 用於建索引：遇到每分鐘額度上限時等久一點再試。"""
     reqs = [{"model": f"models/{EMBED_MODEL}", "content": {"parts": [{"text": t}]},
              "outputDimensionality": EMBED_DIM} for t in texts]
     data = _post(f"{EMBED_MODEL}:batchEmbedContents", {"requests": reqs},
-                 timeout=60 if batch else 5, retries=6 if batch else 1, wait=15 if batch else 0.5)
+                 timeout=60 if batch else 5, retries=6 if batch else 1, wait=15 if batch else 0.5, wait_quota=batch)
     return [e["values"] for e in data["embeddings"]]
