@@ -107,6 +107,10 @@ def disclosure_status(period: str, as_of: date) -> dict:
     return dict(period=period, published=published, upcoming=upcoming)
 
 
+def has_documents(period: str, as_of: date) -> bool:
+    return bool(_q("SELECT 1 FROM documents WHERE period=? AND published_at <= ? LIMIT 1", [period, as_of]))
+
+
 @dataclass
 class Chunk:
     doc_id: str
@@ -214,6 +218,16 @@ def timeline() -> list[dict]:
 def latest_published(as_of: date) -> date | None:
     """as_of 當下最新一份文件的公開日，代表資料狀態。"""
     return _q("SELECT max(published_at) FROM documents WHERE published_at <= ?", [as_of])[0][0]
+
+
+def series(metric: str, periods: list[str], as_of: date) -> list[dict]:
+    """逐期的數值與首次公布日。as_of 當下未公開的期間 value 為 None，不回傳任何數字。"""
+    out = []
+    for p in periods:
+        released = _q("SELECT min(published_at) FROM metrics WHERE metric=? AND period=?", [metric, p])[0][0]
+        row = get_metric(metric, p, as_of)
+        out.append(dict(period=p, released=released.isoformat() if released else None, value=row.value if row else None))
+    return out
 
 
 def corpus(as_of: date) -> dict:

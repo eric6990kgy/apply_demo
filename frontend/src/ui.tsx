@@ -15,27 +15,6 @@ export function useMedia(query: string): boolean {
 
 export const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
-/** 數字計數器：換日期時從舊值跑到新值，中途再換會從目前位置繼續。只用在文件數，財報數字不跑動。 */
-export function Count({ value }: { value: number }) {
-  const [shown, setShown] = useState(value)
-  const cur = useRef(value)
-  useEffect(() => {
-    const from = cur.current
-    if (from === value) return
-    let id = 0
-    const start = performance.now()
-    const step = (now: number) => {
-      const t = reducedMotion() ? 1 : Math.min(1, (now - start) / 400)
-      cur.current = t === 1 ? value : Math.round(from + (value - from) * (1 - (1 - t) ** 3))
-      setShown(cur.current)
-      if (t < 1) id = requestAnimationFrame(step)
-    }
-    id = requestAnimationFrame(step)
-    return () => cancelAnimationFrame(id)
-  }, [value])
-  return <>{shown}</>
-}
-
 type Option<T extends string> = { value: T; label: string; aria?: string }
 
 /** 分段切換鈕，選取底色會滑到新的選項（分頁滑動指示）。 */

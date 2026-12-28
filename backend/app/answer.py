@@ -9,7 +9,7 @@ from datetime import date
 
 from . import llm, narrative, store
 from .intent import REFUSE, Intent, classify
-from .nlu import detect_lang, is_advice, is_forecast
+from .nlu import detect_lang, is_advice, is_forecast, relative_year
 from .schemas import finalize
 from .validator import number_tokens, validate_numbers  # noqa: F401
 
@@ -175,8 +175,19 @@ def _narrative(question: str, base: dict, as_of: date, p: Intent) -> dict:
     lang = base["lang"]
     base = {**base, "route": "narrative"}
     period = p.period if p.period and re.fullmatch(r"\d{4}Q[1-4]", p.period) else None
+    # 沒寫年份的「Q3」會解析成最近結束的那一季（去年）。去年那季沒有收錄文件時，改用今年的，
+    # 否則檢索會拿其他季的原因來回答
+    if (period and int(period[:4]) == as_of.year - 1 and not store.has_documents(period, as_of)
+            and relative_year(question) is None and not re.search(r"(?<!\d)20\d{2}(?!\d)|民國|(?<!\d)1\d{2}\s*年", question)):
+        period = f"{as_of.year}{period[4:]}"
     # 問到的季度連財報數字都還沒公布：不檢索，直接說明預計公布日
-    if period and (release := store.expected_release("revenue", period, as_of)):
+    release = store.expected_release("revenue", period, as_of) if period else None
+    if period and not release and store.period_end(period) >= as_of:
+        label, d = period_label(period, lang), fmt_date(as_of, lang)
+        return {**base, "type": "not_published", "period": period, "answer":
+                f"截至 {d}，{label}還沒結束，研華尚未公布這一季的財報。" if lang == "zh" else
+                f"As of {d}, {label} has not ended yet, so Advantech has not reported it."}
+    if release:
         label, d, r = period_label(period, lang), fmt_date(as_of, lang), fmt_date(release, lang)
         return {**base, "type": "not_published", "period": period, "answer":
                 f"截至 {d}，研華尚未公布 {label}的財報，預計 {r} 公布。" if lang == "zh" else

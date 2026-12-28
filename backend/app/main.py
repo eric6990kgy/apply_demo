@@ -55,6 +55,14 @@ def get_corpus(as_of: date | None = None):
     return store.corpus(as_of or date.today())
 
 
+@app.get("/api/series")
+def get_series(as_of: date | None = None):
+    """首頁圖表：2026 年每月營收（百萬元）與各季 EPS（元）。"""
+    as_of = as_of or date.today()
+    return {"months": store.series("monthly_revenue", [f"2026-{m:02d}" for m in range(1, 13)], as_of),
+            "quarters": store.series("eps", ["2025Q4", "2026Q1", "2026Q2", "2026Q3", "2026Q4"], as_of)}
+
+
 @app.post("/api/ask", response_model=Answer)
 def ask(body: AskIn):
     as_of = body.as_of or date.today()

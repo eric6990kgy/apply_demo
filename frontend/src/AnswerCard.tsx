@@ -27,6 +27,19 @@ export function followUps(a: Answer): string[] {
   return out
 }
 
+/** 這個回答用到、可以在原文裡劃線的數字。財報以千元表示，新聞稿以億元表示，兩種都找。 */
+export function marksFor(a: Answer, c: Citation): string[] {
+  const out: string[] = []
+  for (const f of a.figures) {
+    const n = f.display.match(/\d[\d,.]*/)?.[0]
+    if (f.unit === '百萬元') out.push(Math.round(f.value * 1000).toLocaleString('en-US'), Math.round(f.value).toLocaleString('en-US'))
+    if (n) out.push(n)
+  }
+  // 只取帶小數點的數字，整數（年份、項次）容易劃錯地方
+  for (const p of a.points) if (p.citations.includes(c.id)) out.push(...(p.text.match(/\d[\d,]*\.\d+/g) ?? []))
+  return out
+}
+
 /** 把「7.15 元」拆成數字與單位，單位用 neon。 */
 function Display({ text }: { text: string }) {
   const m = text.match(/^(.*\d)(\D*)$/)
@@ -46,7 +59,7 @@ export function AnswerCard({ a, onSource, active }: { a: Answer; onSource: (c: C
           ))}
         </div>
       )}
-      {tag && <div className="tag">{L(tag[0], tag[1])}</div>}
+      {tag && <div className={a.type === 'not_published' ? 'tag black' : 'tag'}>{L(tag[0], tag[1])}</div>}
       <p className={a.points.length ? 'lead' : ''}>{a.answer}</p>
       {a.points.length > 0 && (
         <ul className="points">
@@ -62,15 +75,15 @@ export function AnswerCard({ a, onSource, active }: { a: Answer; onSource: (c: C
         </ul>
       )}
       {a.citations.length > 0 && (
-        <div className="cites">
-          <span className="label">{L('來源', 'Sources')}</span>
+        <ol className="notes" aria-label={L('來源', 'Sources')}>
           {a.citations.map(c => (
-            <button key={c.doc_id + c.page} type="button" onClick={() => onSource(c)}
-              className={active?.doc_id === c.doc_id && active.page === c.page ? 'chip on' : 'chip'}>
-              {a.points.length > 0 && <b>{c.id}</b>}{c.title}{c.page ? ` p.${c.page}` : ''}
-            </button>
+            <li key={c.doc_id + c.page}>
+              <button type="button" aria-pressed={active?.doc_id === c.doc_id && active.page === c.page} onClick={() => onSource(c)}>
+                <sup>{c.id}</sup><span>{c.title}</span><i>{c.page ? `p.${c.page}` : ''}{'　'}{c.published_at.slice(5).replace('-', '/')}</i>
+              </button>
+            </li>
           ))}
-        </div>
+        </ol>
       )}
       {(a.cached || a.reviewed === false) && (
         <small>

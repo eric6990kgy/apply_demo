@@ -1,5 +1,7 @@
 export type EventItem = { date: string; type: string; title: string; doc_id: string }
 export type Corpus = { as_of: string; documents: number; latest_quarter: string | null; latest_month: string | null }
+export type Period = { period: string; released: string | null; value: number | null }
+export type Series = { months: Period[]; quarters: Period[] }
 export type Figure = { metric: string; label: string; period: string; period_label: string; value: number; unit: string; display: string }
 export type Citation = { id: number; doc_id: string; title: string; page: number | null; published_at: string; doc_type: string }
 export type Point = { text: string; citations: number[] }
@@ -19,6 +21,7 @@ async function j<T>(res: Promise<Response>): Promise<T> {
 export const api = {
   timeline: () => j<EventItem[]>(fetch('/api/timeline')),
   corpus: (asOf: string) => j<Corpus>(fetch(`/api/corpus?as_of=${asOf}`)),
+  series: (asOf: string) => j<Series>(fetch(`/api/series?as_of=${asOf}`)),
   ask: (question: string, asOf: string, previous?: string) =>
     j<Answer>(fetch('/api/ask', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },

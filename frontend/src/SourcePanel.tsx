@@ -1,14 +1,14 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { api } from './api'
 import type { Citation, Source } from './api'
 import { slash } from './DateBar'
 import { Segmented, Sheet } from './ui'
 
-type Props = { c: Citation; asOf: string; mobile: boolean; onClose: () => void }
+type Props = { c: Citation; asOf: string; marks: string[]; mobile: boolean; onClose: () => void }
 
-export function SourcePanel({ c, asOf, mobile, onClose }: Props) {
+export function SourcePanel({ c, asOf, marks, mobile, onClose }: Props) {
   // 手機瀏覽器多半不能在頁面內顯示 PDF，所以直接看文字，PDF 另開分頁
-  const [tab, setTab] = useState<'pdf' | 'text'>('pdf')
+  const [tab, setTab] = useState<'pdf' | 'text'>('text')
   const table = c.doc_type === 'monthly_revenue'
   const text = mobile || tab === 'text'
   const link = <a className="open" href={api.fileUrl(c, asOf)} target="_blank" rel="noreferrer">{table ? '開啟原始檔' : c.page ? `開啟 PDF 第 ${c.page} 頁` : '開啟 PDF'} ↗</a>
@@ -19,8 +19,8 @@ export function SourcePanel({ c, asOf, mobile, onClose }: Props) {
       {mobile && link}
       {table && <div className="placeholder">月營收數字取自研華官網「每月營收報告」表格。</div>}
       {!table && !mobile && <Segmented label="來源顯示方式" value={tab} onChange={setTab}
-        options={[{ value: 'pdf', label: 'PDF 原檔' }, { value: 'text', label: 'AI 讀到的文字' }]} />}
-      {!table && (text ? <PageText c={c} asOf={asOf} /> : <iframe title={`${c.title} 原檔`} src={api.fileUrl(c, asOf)} />)}
+        options={[{ value: 'text', label: 'AI 讀到的文字' }, { value: 'pdf', label: 'PDF 原檔' }]} />}
+      {!table && (text ? <PageText c={c} asOf={asOf} marks={marks} /> : <iframe title={`${c.title} 原檔`} src={api.fileUrl(c, asOf)} />)}
       {!mobile && link}
     </>
   )
@@ -40,7 +40,17 @@ function readable(text: string, c: Citation) {
   return lines.slice(Math.max(0, start)).filter((l, i, all) => l.trim() || all[i - 1]?.trim()).join('\n')
 }
 
-function PageText({ c, asOf }: { c: Citation; asOf: string }) {
+/** 在第一個符合的數字上劃線。前後不能接其他數字，避免 7.15 劃到 17.15。 */
+function Marked({ text, marks }: { text: string; marks: string[] }) {
+  for (const m of marks) {
+    const at = text.search(new RegExp(`(?<![\\d.,])${m.replaceAll('.', '\\.')}(?![\\d,]*\\d)`))
+    if (at >= 0) return <>{text.slice(0, at)}<mark>{m}</mark>{text.slice(at + m.length)}</>
+  }
+  return <>{text}</>
+}
+
+function PageText({ c, asOf, marks }: { c: Citation; asOf: string; marks: string[] }) {
+  const box = useRef<HTMLPreElement>(null)
   const [src, setSrc] = useState<Source | null>(null)
   const [failed, setFailed] = useState(!c.page)
   useEffect(() => {
@@ -48,5 +58,9 @@ function PageText({ c, asOf }: { c: Citation; asOf: string }) {
     if (c.page) api.source(c, asOf).then(s => live && setSrc(s)).catch(() => live && setFailed(true))
     return () => { live = false }
   }, [c, asOf])
-  return <pre className="srctext" tabIndex={0}>{failed ? '這一頁的文字無法載入，請改看 PDF 原檔。' : src ? readable(src.text, c) : '載入中…'}</pre>
+  useEffect(() => {
+    const m = box.current?.querySelector('mark')
+    if (m && box.current) box.current.scrollTop = m.offsetTop - box.current.clientHeight / 3
+  }, [src])
+  return <pre ref={box} className="srctext" tabIndex={0}>{failed ? '這一頁的文字無法載入，請改看 PDF 原檔。' : src ? <Marked text={readable(src.text, c)} marks={marks} /> : '載入中…'}</pre>
 }
