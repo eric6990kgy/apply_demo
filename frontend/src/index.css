@@ -299,3 +299,48 @@ button:disabled { cursor: not-allowed; opacity: .5; }
 /* 展開的圖表浮在問答上方，不擠壓回答與來源 */
 .datebar { position: relative; z-index: 10; }
 .db-panel { position: absolute; top: 100%; left: -1px; right: -1px; border: 1px solid var(--line); border-bottom: 2px solid var(--ink); background: var(--panel); box-shadow: var(--shadow-hard); }
+
+/* IR 後台：一般可捲動的頁面，用線與表格分段，不用卡片 */
+a.ghost { display: inline-flex; align-items: center; text-decoration: none; }
+.admin { max-width: var(--container); margin: 0 auto; padding: 0 20px 60px; }
+.admin section { padding-top: 26px; }
+.ad-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; padding-bottom: 10px; border-bottom: 2px solid var(--ink); }
+.ad-head h2 { margin: 0; font: 900 28px/1.3 var(--font-display); }
+.ad-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; }
+.ad-tools .switch { width: 200px; }
+.ad-tools label { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-size: 14px; }
+.ad-tools input { width: 18px; height: 18px; accent-color: var(--neon-text); }
+.ad-sum { margin: 16px 0 6px; font-size: 16.5px; }
+.ad-note { margin: 0 0 10px; color: var(--ink-soft); }
+.ad-sum b { font: 900 22px/1 var(--font-display); }
+.ad-empty { margin: 14px 0; color: var(--ink-muted); }
+.ad-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 44px; }
+.admin h3 { margin: 22px 0 6px; font-size: 15px; }
+.ad-topics, .ad-list { margin: 0; padding: 0; list-style: none; }
+.ad-topics li, .ad-list li { padding: 11px 0; border-bottom: 1px solid var(--line); }
+.ad-topics div { display: flex; justify-content: space-between; font-variant-numeric: tabular-nums; }
+.ad-topics i { display: block; height: 10px; margin: 6px 0; background: var(--data-point); }
+.ad-topics li:first-child i { background: var(--neon); }
+.admin small { display: block; font-size: 13px; line-height: 1.55; color: var(--ink-muted); }
+.ad-list b { font-weight: 500; overflow-wrap: anywhere; }
+.ad-scroll { overflow-x: auto; }
+.admin table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.admin th, .admin td { padding: 12px 14px 12px 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: baseline; }
+.admin thead th { font-weight: 500; font-size: 13px; color: var(--ink-muted); }
+.admin th, .admin td { white-space: nowrap; }
+.admin td:last-child { white-space: normal; min-width: 200px; font-size: 14px; color: var(--ink-muted); }
+.admin td b { margin-right: 6px; font: 900 22px/1 var(--font-display); }
+.admin td em { margin-left: 10px; padding: 3px 8px; background: var(--ink); color: var(--bg); font-style: normal; font-size: 12.5px; }
+.ad-foot { margin-top: 18px; font-size: 13px; color: var(--ink-muted); }
+@media (max-width: 860px) {
+  .admin { padding: 0 14px 40px; }
+  .ad-cols { grid-template-columns: minmax(0, 1fr); }
+}
+/* 手機：每個指標自成一列，算法放在下一行，不用左右捲 */
+@media (max-width: 860px) {
+  .admin thead { display: none; }
+  .admin tr { display: grid; grid-template-columns: 1fr auto; padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .admin tbody th, .admin td { padding: 0; border: 0; }
+  .admin td:nth-child(3) { display: none; }
+  .admin td:last-child { grid-column: 1 / 3; min-width: 0; font-size: 13px; }
+}

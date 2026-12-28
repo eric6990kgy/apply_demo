@@ -52,7 +52,7 @@ def test_explicit_last_year_is_kept(monkeypatch):
     from app.intent import Intent
 
     seen = {}
-    def run(question, lang, as_of, period, event):
+    def run(question, lang, as_of, period, event, search=""):
         seen["period"] = period
         return {"type": "not_found", "answer": None}
     monkeypatch.setattr(mod.narrative, "run", run)
@@ -60,3 +60,18 @@ def test_explicit_last_year_is_kept(monkeypatch):
     monkeypatch.setattr(mod, "classify", lambda *a, **k: Intent("narrative", q, ["gross_margin"], "2025Q3", None, None, None, "llm"))
     mod.answer(q, date(2026, 7, 15))
     assert seen["period"] == "2025Q3"
+
+
+@pytest.mark.parametrize("q, as_of, period", [("how much is the q2 eps", date(2026, 5, 12), "2026Q2"),
+                                             ("第三季毛利率是多少？", date(2026, 6, 15), "2026Q3"),
+                                             ("12 月營收多少？", date(2026, 12, 28), "2026-12")])
+def test_metric_without_year_says_not_published(q, as_of, period):
+    from app.answer import answer
+    out = answer(q, as_of)
+    assert out["type"] == "not_published" and out["period"] == period
+
+
+def test_metric_with_last_year_written_is_kept():
+    from app.answer import answer
+    assert answer("去年第三季毛利率是多少？", date(2026, 6, 15))["period"] == "2025Q3"
+    assert answer("2025Q3 毛利率是多少？", date(2026, 6, 15))["period"] == "2025Q3"

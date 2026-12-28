@@ -5,7 +5,7 @@ import type { Answer, Citation, Corpus, EventItem, Series } from './api'
 import { DateBar, slash } from './DateBar'
 import { Opening } from './Opening'
 import { SourcePanel } from './SourcePanel'
-import { useTheme } from './theme'
+import type { Theme } from './theme'
 import { reducedMotion, Segmented, useMedia } from './ui'
 
 const TODAY = new Date().toISOString().slice(0, 10)
@@ -15,9 +15,11 @@ const MORE = ['最新一季 EPS 是多少？', 'Q3 毛利率為什麼下滑？',
 
 type Turn = { q: string; asOf: string; a?: Answer; error?: string }
 
-export default function App() {
+type Props = { theme: Theme; setTheme: (t: Theme) => void }
+
+export default function App({ theme, setTheme }: Props) {
   const mobile = useMedia('(max-width: 860px)')
-  const [theme, setTheme] = useTheme()
+
   const [asOf, setAsOf] = useState(MAX_DATE)
   const [events, setEvents] = useState<EventItem[]>([])
   const [series, setSeries] = useState<Series | null>(null)
@@ -87,6 +89,7 @@ export default function App() {
         <h1>研華 IR 問答</h1>
         <div className="actions">
           {turns.length > 0 && <button type="button" className="ghost" onClick={reset}>新對話</button>}
+          <a className="ghost" href="#admin">後台</a>
           <Segmented label="顯示模式" value={theme} onChange={setTheme}
             options={[{ value: 'dark', label: '深', aria: '深色模式' }, { value: 'light', label: '淺', aria: '淺色模式' }]} />
         </div>
@@ -112,7 +115,7 @@ export default function App() {
                       <button type="button" className="ghost" disabled={busy} onClick={() => ask(t.q, t.asOf)}>再試一次</button>
                     </div>
                   )}
-                  {!t.a && !t.error && <div className="a loading">正在查資料，需要讀文件的問題約 3 到 10 秒<i aria-hidden="true" /></div>}
+                  {!t.a && !t.error && <div className="a loading">正在查資料，需要讀文件的問題約 5 到 15 秒<i aria-hidden="true" /></div>}
                   {t.a && <AnswerCard a={t.a} onSource={c => setSource({ c, asOf: t.asOf, marks: t.a ? marksFor(t.a, c) : [] })} active={source?.c} />}
                 </div>
               ))}

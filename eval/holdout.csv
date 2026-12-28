@@ -1,0 +1,11 @@
+id,kind,category,question_zh,question_en,as_of,metric,period,value,must,expected,accept
+H01,number,財務績效,今年第一季營業利益率是多少？,What was the operating margin in Q1 2026?,2026-12-28,operating_margin,2026Q1,18.29,,18.3%,fr_2026Q1#8
+H02,number,財務績效,上半年 EPS 累計多少？,What was EPS for the first half of 2026?,2026-12-28,eps,2026H1,9.05,,9.05 元,fr_2026Q2#9
+H03,narrative,財務績效,第三季的存貨週轉天數是幾天？,How many days of inventory did Advantech have in Q3 2026?,2026-12-28,,,,95,95 天。,transcript_2026Q3#2|slides_2026Q3#6
+H04,narrative,營運與策略,第三季在美國拿到多少項設計定案？,How many design wins did Advantech secure in the US in Q3 2026?,2026-12-28,,,,161,161 項設計定案（Design Win），預估年營收約 6.87 億美元。,transcript_2026Q3#3
+H05,narrative,營運與策略,前三季的營收成長有多少是漲價帶來的？,How much of the revenue growth in the first nine months of 2026 came from price increases?,2026-12-28,,,,20\.5,營收年增 49.1%，其中價格調漲貢獻 20.5 個百分點。,transcript_2026Q3#4
+H06,narrative,營運與策略,研華在昆山的研發團隊有多大？,How big is Advantech's local R&D team in Kunshan?,2026-12-28,,,,200,超過 200 名產品經理與工程師。,transcript_2026Q3#6
+H07,narrative,營運與策略,日本直方廠翻新花多少錢、什麼時候完工？,How much is Advantech investing to renovate its Nogata plant in Japan and when will it be finished?,2026-12-28,,,,55|5\.5 billion&&2028,投入 55 億日圓（JPY 5.5 billion），預計 2028 年完工。,transcript_2026H1#3
+H08,narrative,營運與策略,管理階層給的第四季營收指引是多少？,What revenue guidance did management give for Q4 2026?,2026-12-28,,,,9\.70?|970&&9\.90?|990,9.70 億至 9.90 億美元（US$970–990 million）。,transcript_2026Q3#3
+H09,narrative,股東服務,2025 年度股利的總配發率是多少？,What was the total payout ratio for the 2025 dividend?,2026-12-28,,,,91\.4,91.4%。,pr_2026-05-29#1|pr_2026-02-26#1|agm_annual_report_115#8|agm_handbook_115#18
+H10,narrative,公司治理,2025 年度提撥多少員工酬勞？,How much employee compensation was set aside for 2025?,2026-12-28,,,,"7\.1|710","新台幣 7.1 億元（710,000,000 元）。",agm_annual_report_115#61|agm_annual_report_115#110|agm_handbook_115#5|agm_minutes_115#2

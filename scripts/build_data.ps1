@@ -9,4 +9,4 @@ Set-Location "$root\backend\pipeline"
 & $py convert_markdown.py      # PDF 逐頁轉 Markdown（沒變的檔案會略過）
 & $py build_index.py           # 向量索引，需要 backend\.env 的 GEMINI_API_KEY
 Set-Location "$root\backend"
-& $py -m pytest -q
+& "$PSScriptRoot\run_tests.ps1"

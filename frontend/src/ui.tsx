@@ -13,6 +13,16 @@ export function useMedia(query: string): boolean {
   return on
 }
 
+export function useHash(): string {
+  const [h, setH] = useState(location.hash)
+  useEffect(() => {
+    const f = () => { setH(location.hash); window.scrollTo(0, 0) }
+    addEventListener('hashchange', f)
+    return () => removeEventListener('hashchange', f)
+  }, [])
+  return h
+}
+
 export const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
 type Option<T extends string> = { value: T; label: string; aria?: string }

@@ -4,7 +4,7 @@
 
 - 規格書：研華 IR AI Assistant Prototype 計畫書 → Spec 分頁
 - 開發方式：敏捷，每個 Sprint 交付一段可 demo 的功能，紀錄見 `docs/sprint-log.md`
-- 目前進度：Sprint 3（LLM 判斷題型、追問、敏感題拒答、快取）
+- 目前進度：Sprint 4（端到端評測、IR 後台），最新成績見 [`eval/report.md`](eval/report.md)
 
 ## 架構
 
@@ -46,6 +46,14 @@
 
 向量索引用 DuckDB 而不是計畫書寫的 Chroma：資料只有約 650 段，少一個套件，時間點過濾也能和查表寫在同一層。
 
+## IR 後台
+
+網址加上 `#admin`，或按右上角的「後台」。內容是熱門議題、答不出來的問題、最近的提問，以及最新評測的 5 個指標。
+
+- 問答紀錄只存問題、結果與時間，不存提問者的資料。
+- 開發與排練時的提問不該算進熱門議題。在 `backend` 資料夾執行 `.venv\Scripts\python.exe -m app.qalog mark-dev`，會把目前的紀錄標成開發測試（不刪除，後台可切換顯示）。
+- 後台沒有登入保護，只適合在本機使用。對外部署前必須加上。
+
 ## 在 Windows 上執行
 
 需要 Python 3.12 與 Node.js 20 以上。在 PowerShell 中：
@@ -66,6 +74,8 @@ powershell -ExecutionPolicy Bypass -File scripts\start_frontend.ps1   # 視窗 2
 
 ## 測試
 
+`scripts\run_tests.ps1` 會分組平行跑完全部 pytest（逐日掃描較花時間），`build_data.ps1` 最後也會執行它。
+
 | 測試 | 檢查內容 |
 |---|---|
 | T1 `test_t1_manifest.py` | manifest 24 筆、檔案存在、雜湊值一致 |
@@ -74,8 +84,13 @@ powershell -ExecutionPolicy Bypass -File scripts\start_frontend.ps1   # 視窗 2
 | T5 `test_t5_validator_and_api.py` | 數字驗證器擋下錯誤數字、API 回應 |
 | T2、S2 `test_s2_narrative.py` | 頁數一致、統一格式、無出處的句子會被刪除、檢索不回傳未來文件 |
 | S3 `test_s3_intent.py` | 期間換算、比較計算、追問、快取失效、模型切換 |
+| S4 `test_s4_admin.py`、`test_series.py` | 問答紀錄與統計、開發測試分流、圖表 API、沒寫年份的季度 |
 | T5b `test_s1_fixes.py` | 「最新一季」附未公布說明、未公開標題不外洩、預測題拒答 |
 
 檢索評測（T6，會呼叫 API）：`backend\.venv\Scripts\python.exe eval\run_retrieval.py`，目前 19/20，門檻 18/20。
 
 路由評測（T7）：`backend\.venv\Scripts\python.exe eval\run_routes.py`，目前 40/40，其中敏感題 10/10，門檻 95% 與全數拒答。
+
+端到端評測（T8）：`backend\.venv\Scripts\python.exe eval\run_eval.py`，一個指令跑完 36 題（含中英版本與公告前後兩個日期，共 62 次提問）、比較兩個模型，並產生 `eval/report.md`。受免費額度限制，第一次約需 10 分鐘；呼叫結果會存檔，之後只重跑受影響的題目。題庫在 `eval/questions.csv`，每題都附文件與頁碼。
+
+加上 `--holdout` 會改跑 `eval/holdout.csv` 的 10 題新題。這些題目沒有用來修正系統，比較接近面對新問題時的表現；一旦依它修過系統，就要換一批新題。

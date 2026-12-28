@@ -1,37 +1,23 @@
 """FastAPI 後端。前端只透過這些 REST API 取得資料。"""
 from __future__ import annotations
 
-import json
-import sqlite3
-from datetime import date, datetime
+from datetime import date
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
-from . import store
+from . import qalog, store
 from .answer import answer
 from .schemas import Answer
 
 ROOT = Path(__file__).resolve().parents[2]
-LOG_DB = ROOT / "data" / "index" / "app.db"
 
-app = FastAPI(title="Advantech IR AI Assistant (prototype)", version="0.3.0-s3")
+app = FastAPI(title="Advantech IR AI Assistant (prototype)", version="0.4.0-s4")
 app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
                    allow_methods=["*"], allow_headers=["*"])
-
-
-def _log(q: str, as_of: date, res: dict) -> None:
-    LOG_DB.parent.mkdir(parents=True, exist_ok=True)
-    with sqlite3.connect(LOG_DB) as con:
-        con.execute("""CREATE TABLE IF NOT EXISTS qa_log(ts TEXT, question TEXT, as_of TEXT, lang TEXT,
-                       route TEXT, type TEXT, answered INTEGER, refused INTEGER, citations TEXT)""")
-        con.execute("INSERT INTO qa_log VALUES (?,?,?,?,?,?,?,?,?)",
-                    (datetime.now().isoformat(timespec="seconds"), q, as_of.isoformat(), res["lang"],
-                     res.get("route"), res["type"], int(res["type"] in ("metric", "narrative")), int(res["refused"]),
-                     json.dumps([c["doc_id"] for c in res["citations"]])))
 
 
 class AskIn(BaseModel):
@@ -67,8 +53,21 @@ def get_series(as_of: date | None = None):
 def ask(body: AskIn):
     as_of = body.as_of or date.today()
     res = answer(body.question, as_of, previous=body.previous)
-    _log(body.question, as_of, res)
+    qalog.write(body.question, as_of, res)
     return res
+
+
+@app.get("/api/admin/stats")
+def admin_stats(days: int = Query(7, ge=1, le=366), include_dev: bool = False):
+    """IR 後台統計。沒有登入保護，對外部署前必須加上。"""
+    return qalog.stats(days, include_dev)
+
+
+@app.get("/api/eval/latest")
+def eval_latest():
+    if (out := qalog.latest_eval()) is None:
+        raise HTTPException(404, "no evaluation yet")
+    return out
 
 
 @app.get("/api/source/{doc_id}/{page}")

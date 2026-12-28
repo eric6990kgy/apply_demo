@@ -29,25 +29,26 @@ def _review(model: str, statements: list[tuple[str, list[int]]], hits: list) -> 
     return [ok.get(i, False) for i in range(len(statements))]
 
 
-def run(question: str, lang: str, as_of: date, period: str | None, event: str | None = None) -> dict:
+def run(question: str, lang: str, as_of: date, period: str | None, event: str | None = None, search: str = "") -> dict:
     """有快取就直接用。鍵用「當時最新的公開日」而非 as_of：兩個日期之間沒有新文件時，答案相同。"""
     norm = re.sub(r"\s+", " ", question).strip().rstrip("?？。!！").lower()
     parts = (norm, lang, period, event, store.latest_published(as_of), as_of.year)
     if hit := cache.get("narrative", *parts):
         return {**hit, "cached": True}
-    out = _generate(question, lang, as_of, period, event)
+    out = _generate(question, lang, as_of, period, event, search)
     # 不存沒找到與未經複核的結果，下次再試一次
     if out["type"] in ("refused", "out_of_scope") or out.get("reviewed"):
         cache.put("narrative", *parts, value=out)
     return out
 
 
-def _generate(question: str, lang: str, as_of: date, period: str | None, event: str | None) -> dict:
+def _generate(question: str, lang: str, as_of: date, period: str | None, event: str | None,
+              search: str = "") -> dict:
     """回傳 type、answer、points、citations 等欄位；answer 為 None 時由呼叫端填固定句。"""
     hits = store.event_chunks(event, as_of, period) if event else []
     if not hits:
-        query = f"{question}\n期間：{period}" if period else question
-        hits = store.search_docs(question, llm.embed([query])[0], as_of, TOP_K, period)
+        query = f"{search or question}\n期間：{period}" if period else search or question
+        hits = store.search_docs(f"{search} {question}", llm.embed([query])[0], as_of, TOP_K, period)
     if not hits:
         return {"type": "not_found", "answer": None}
     for h in hits:                       # 先換成西元年，兩個模型都不必自己換算

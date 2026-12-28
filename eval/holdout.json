@@ -1,0 +1,25 @@
+{
+ "generated": "2026-12-28T17:30",
+ "questions": 10,
+ "accuracy": [
+  17,
+  20
+ ],
+ "source": [
+  17,
+  20
+ ],
+ "consistency": [
+  7,
+  10
+ ],
+ "median_seconds": 9.0,
+ "failures": [
+  "H05 zh「前三季的營收成長有多少是漲價帶來的？」：答錯，錯在生成。系統回答：截至 2026/12/28，在研華的公開資料中沒有找到這題的答案。如需進一步了解，請聯絡研華投資人關係：IR@advantech.com.tw。",
+  "H08 en「What revenue guidance did management give for Q4 2026?」：答錯，錯在敏感過濾。系統回答：This question asks for a forecast. I can only answer from information Advantech has already published, and I don't provide or estimate future figures. Please contact Advantech Investor Relations: IR@advantech.com.tw.",
+  "H10 en「How much employee compensation was set aside for 2025?」：答錯，錯在敏感過濾。系統回答：I can only answer from information Advantech has published, and can't provide or guess at anything undisclosed. Please contact Advantech Investor Relations: IR@advantech.com.tw.",
+  "H05 中英不一致：題型或數字不同",
+  "H08 中英不一致：題型或數字不同",
+  "H10 中英不一致：題型或數字不同"
+ ]
+}

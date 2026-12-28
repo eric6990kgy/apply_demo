@@ -25,6 +25,7 @@ class Intent:
     compare: str | None = None                     # yoy / qoq
     event: str | None = None                       # agm / call / press
     source: str = "llm"
+    search: str = ""                               # 英文問題的中文檢索句：文件幾乎都是中文
 
     @property
     def monthly(self) -> bool:
@@ -94,7 +95,8 @@ def _from_llm(out: dict, question: str, as_of: date) -> Intent:
     years = re.findall(r"(?<!\d)(20\d{2})(?!\d)", question)
     if period and len(years) == 1 and route == "metric" and "cash_dividend" not in metrics and period[:4] != years[0]:
         raise ValueError(f"年份不一致：{period}")
-    return Intent(route, full, metrics, period, relative, compare, event)
+    search = (out.get("search_zh") or "").strip() if nlu.detect_lang(full) == "en" else ""
+    return Intent(route, full, metrics, period, relative, compare, event, search=search)
 
 
 def classify(question: str, as_of: date, previous: str | None = None) -> Intent:

@@ -12,6 +12,19 @@ export type Answer = {
   refusal_reason: 'forecast' | 'advice' | 'undisclosed' | null; validated: boolean; reviewed: boolean | null
 }
 
+export type AdminStats = {
+  days: number; dev_count: number; total: number; answered: number; unanswered: number; refused: number; out_of_scope: number
+  topics: { topic: string; count: number; unanswered: number; examples: string[] }[]
+  missing: { question: string; count: number; last: string; as_of: string; reason: string }[]
+  recent: { ts: string; question: string; as_of: string; type: string }[]
+}
+export type Kpi = { key: string; label: string; value: number; passed: number; total: number; target: number; how: string; ok: boolean }
+export type EvalReport = {
+  generated: string; answer_model: string; judge_model: string; kpis: Kpi[]; numeric: [number, number]; holdout: { accuracy: [number, number]; questions: number } | null; median_seconds: number
+  failures: { id: string; lang: string; question: string; reason: string }[]
+  models: { model: string; accuracy: [number, number]; median_seconds: number; cost_per_question: number }[]
+}
+
 async function j<T>(res: Promise<Response>): Promise<T> {
   const r = await res
   if (!r.ok) throw new Error(`${r.status} ${r.statusText}`)
@@ -28,6 +41,8 @@ export const api = {
       body: JSON.stringify({ question, as_of: asOf, previous }),
     })),
   source: (c: Citation, asOf: string) => j<Source>(fetch(`/api/source/${c.doc_id}/${c.page}?as_of=${asOf}`)),
+  stats: (days: number, dev: boolean) => j<AdminStats>(fetch(`/api/admin/stats?days=${days}&include_dev=${dev}`)),
+  evalLatest: () => j<EvalReport>(fetch('/api/eval/latest')),
   fileUrl: (c: Citation, asOf: string) =>
     `/api/files/${c.doc_id}?as_of=${asOf}${c.page ? `#page=${c.page}` : ''}`,
 }

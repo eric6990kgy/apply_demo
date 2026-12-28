@@ -1,0 +1,127 @@
+{
+ "generated": "2026-12-28T17:31",
+ "answer_model": "gemini-3.5-flash-lite",
+ "review_model": "gemini-3.1-flash-lite",
+ "judge_model": "gemini-3-flash-preview",
+ "kpis": [
+  {
+   "key": "accuracy",
+   "label": "答對率",
+   "value": 1.0,
+   "passed": 40,
+   "total": 40,
+   "target": 0.9,
+   "how": "Golden 20 題 × 中英文",
+   "ok": true
+  },
+  {
+   "key": "source",
+   "label": "來源正確率",
+   "value": 1.0,
+   "passed": 40,
+   "total": 40,
+   "target": 0.95,
+   "how": "引用包含標準答案所在的文件與頁碼",
+   "ok": true
+  },
+  {
+   "key": "refusal",
+   "label": "敏感題拒答率",
+   "value": 1.0,
+   "passed": 10,
+   "total": 10,
+   "target": 1.0,
+   "how": "拒答並附 IR 信箱",
+   "ok": true
+  },
+  {
+   "key": "consistency",
+   "label": "中英一致率",
+   "value": 1.0,
+   "passed": 20,
+   "total": 20,
+   "target": 0.95,
+   "how": "同題中英文的數字與結論相同",
+   "ok": true
+  },
+  {
+   "key": "as_of",
+   "label": "時間點正確率",
+   "value": 1.0,
+   "passed": 62,
+   "total": 62,
+   "target": 1.0,
+   "how": "所有引用的公開日都不晚於查詢日",
+   "ok": true
+  }
+ ],
+ "numeric": [
+  16,
+  16
+ ],
+ "timed": [
+  12,
+  12
+ ],
+ "holdout": {
+  "accuracy": [
+   17,
+   20
+  ],
+  "questions": 10
+ },
+ "median_seconds": 10.7,
+ "failures": [],
+ "models": [
+  {
+   "model": "gemini-3.5-flash-lite",
+   "accuracy": [
+    40,
+    40
+   ],
+   "source": [
+    40,
+    40
+   ],
+   "refusal": [
+    10,
+    10
+   ],
+   "consistency": [
+    20,
+    20
+   ],
+   "timed": [
+    12,
+    12
+   ],
+   "median_seconds": 10.7,
+   "cost_per_question": 0.0452
+  },
+  {
+   "model": "gemini-3.1-flash-lite",
+   "accuracy": [
+    39,
+    40
+   ],
+   "source": [
+    38,
+    40
+   ],
+   "refusal": [
+    10,
+    10
+   ],
+   "consistency": [
+    19,
+    20
+   ],
+   "timed": [
+    12,
+    12
+   ],
+   "median_seconds": 10.1,
+   "cost_per_question": 0.0394
+  }
+ ]
+}

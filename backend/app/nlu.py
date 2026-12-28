@@ -44,7 +44,10 @@ FORECAST = re.compile(
     r"明年|後年|來年|下一?季|下個季|下一年|下個?月|未來|預測|預估|財測|展望|指引|推估|(?<!優於)(?<!高於)(?<!低於)(?<!符合)預期"
     r"|會是多少|會有多少|會成長|會衰退|會達|將達|將會"
     r"|\bnext (?:year|quarter|month|fiscal)|\bforecast|\boutlook\b|\bguidance\b|\bpredict|\bprojection|\bprojected\b"
-    r"|\bfuture\b|\bwill\b.*\b(?:be|grow|increase|decrease|reach|decline)\b|\bgoing to\b|\bdo you expect\b|\bexpected to\b")
+    r"|\bfuture\b|\bdo you expect\b")
+# will、expected to 本身不代表財測（「誰將接任 CEO」「新廠何時完工」是已公布的事），要同時問到財務數字才擋；其餘交給 LLM 判斷
+FORECAST_EN = re.compile(r"\bwill\b|\bgoing to\b|\bexpected to\b")
+FINANCE_EN = re.compile(r"\brevenue|\bsales\b|\bmargins?\b|\beps\b|\bearnings\b|\bprofit|\bincome\b|\bdividend|\bshare price|\bstock\b|\bgrow|\bdemand\b|\border")
 SCHEDULE = re.compile(r"(?:何時|什麼時候|哪一?天|幾號).*(?:公布|公告|發布|公開)|\bwhen\b.*\b(?:release|report|publish|announce)")
 
 
@@ -56,7 +59,8 @@ OFFICIAL_OUTLOOK = re.compile(r"(?:官方|公司|管理階層|管理層|法說�
 def is_forecast(question: str) -> bool:
     """敏感過濾（預測類）：在解析指標與查資料之前執行。"""
     q = question.lower()
-    return bool(FORECAST.search(q)) and not SCHEDULE.search(q) and not OFFICIAL_OUTLOOK.search(question)
+    hit = FORECAST.search(q) or (FORECAST_EN.search(q) and FINANCE_EN.search(q))
+    return bool(hit) and not SCHEDULE.search(q) and not OFFICIAL_OUTLOOK.search(question)
 
 
 ADVICE = re.compile(

@@ -38,9 +38,9 @@ REFUSAL = {
 FIXED = {
     "not_found": {"zh": "截至 {d}，在研華的公開資料中沒有找到這題的答案。" + CONTACT["zh"],
                   "en": "As of {d}, I couldn't find the answer in Advantech's public disclosures. " + CONTACT["en"]},
-    "out_of_scope": {"zh": "這題超出範圍。我只回答研華官方 IR 公開資訊，不含股價走勢與其他公司。",
+    "out_of_scope": {"zh": "這題超出範圍。我只回答研華官方 IR 公開資訊，不含股價走勢與其他公司。" + CONTACT["zh"],
                      "en": "That's outside my scope. I only cover Advantech's official IR disclosures, not share-price "
-                           "movements or other companies."},
+                           "movements or other companies. " + CONTACT["en"]},
     "error": {"zh": "敘述題的 AI 服務目前忙線，請稍後再試。財務數字題不受影響，仍可查詢。",
               "en": "The AI service for narrative questions is busy. Please try again shortly. Financial figures are "
                     "still available."},
@@ -171,14 +171,20 @@ def _timing(base: dict, as_of: date, p: Intent) -> dict:
     return {**base, "type": "metric", "route": "timing", "answer": text, "period": period}
 
 
+def _year_unwritten(question: str, period: str, as_of: date) -> bool:
+    """期間是去年的某季或某月，但題目沒說年份（是程式往回推的）。"""
+    return (re.fullmatch(r"\d{4}(Q[1-4]|-\d{2})", period) is not None and int(period[:4]) == as_of.year - 1
+            and relative_year(question) is None
+            and not re.search(r"(?<!\d)20\d{2}(?!\d)|民國|(?<!\d)1\d{2}\s*年", question))
+
+
 def _narrative(question: str, base: dict, as_of: date, p: Intent) -> dict:
     lang = base["lang"]
     base = {**base, "route": "narrative"}
     period = p.period if p.period and re.fullmatch(r"\d{4}Q[1-4]", p.period) else None
     # 沒寫年份的「Q3」會解析成最近結束的那一季（去年）。去年那季沒有收錄文件時，改用今年的，
     # 否則檢索會拿其他季的原因來回答
-    if (period and int(period[:4]) == as_of.year - 1 and not store.has_documents(period, as_of)
-            and relative_year(question) is None and not re.search(r"(?<!\d)20\d{2}(?!\d)|民國|(?<!\d)1\d{2}\s*年", question)):
+    if period and _year_unwritten(question, period, as_of) and not store.has_documents(period, as_of):
         period = f"{as_of.year}{period[4:]}"
     # 問到的季度連財報數字都還沒公布：不檢索，直接說明預計公布日
     release = store.expected_release("revenue", period, as_of) if period else None
@@ -196,7 +202,8 @@ def _narrative(question: str, base: dict, as_of: date, p: Intent) -> dict:
             r"最新|最近|上一季|上季|\blatest\b|\blast quarter\b|\brecent", question.lower())):
         period = store.latest_period("revenue", as_of)
     try:
-        out = narrative.run(question, lang, as_of, period, p.event if p.route == "summary" else None)
+        out = narrative.run(question, lang, as_of, period, p.event if p.route == "summary" else None,
+                            p.search)
     except llm.LLMUnavailable as e:
         narrative.log.warning("LLM 不可用：%s", e)
         out = {"type": "error", "answer": None}
@@ -238,7 +245,7 @@ def _answer(question: str, as_of: date, rewrite, previous: str | None) -> dict:
                 "refusal_reason": reason, "route": "sensitive"}
     if p.route == "out_of_scope":
         return {**base, "type": "out_of_scope", "answer": FIXED["out_of_scope"][lang], "route": "out_of_scope"}
-    if p.route == "timing":
+    if p.route == "timing" and not re.search(r"股東|shareholder|\bagm\b|annual general", question, re.I):
         return _timing(base, as_of, p)
     if p.route != "metric":
         return _narrative(p.question, base, as_of, p)
@@ -251,6 +258,9 @@ def _answer(question: str, as_of: date, rewrite, previous: str | None) -> dict:
                "As of {d}, no published figure answers this question yet.").format(d=fmt_date(as_of, lang))
         return {**base, "type": "not_published", "answer": msg}
 
+    # 沒寫年份的「Q2 EPS」：去年那季沒有收錄時，問的就是今年還沒公布的這一季
+    if _year_unwritten(f"{question} {p.question}", period, as_of) and not store.get_metric(anchor, period, as_of):
+        period = f"{as_of.year}{period[4:]}"
     rows = [r for m in p.metrics if (r := store.get_metric(m, period, as_of))]
     lines, figures, cites = [], [], []
 
@@ -320,7 +330,7 @@ def _answer(question: str, as_of: date, rewrite, previous: str | None) -> dict:
             cites += [c for c in extra if c not in cites]
 
     pending = store.last_ended_quarter(as_of)
-    if p.relative == "latest_quarter" and pending > period:      # 問「最新」但上一季已結束、數字還沒出來
+    if p.relative == "latest_quarter" and kind == "quarter" and pending > period:      # 問「最新」但上一季已結束、數字還沒出來
         release = store.expected_release(anchor, pending, as_of)
         if lang == "zh":
             text += f"{period_label(pending, lang)}尚未公布" + (
