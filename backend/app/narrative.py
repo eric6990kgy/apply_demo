@@ -9,7 +9,7 @@ from . import cache, llm, prompts, store
 from .validator import normalize_years, unsupported_numbers
 
 log = logging.getLogger("uvicorn.error")
-TOP_K = 6
+TOP_K = 8
 REFUSE = {"refuse_advice": "advice", "refuse_forecast": "forecast", "refuse_undisclosed": "undisclosed"}
 
 
@@ -42,20 +42,39 @@ def run(question: str, lang: str, as_of: date, period: str | None, event: str | 
     return out
 
 
-def _generate(question: str, lang: str, as_of: date, period: str | None, event: str | None,
-              search: str = "") -> dict:
-    """回傳 type、answer、points、citations 等欄位；answer 為 None 時由呼叫端填固定句。"""
+def _generate(question: str, lang: str, as_of: date, period: str | None, event: str | None, search: str = "") -> dict:
+    """直接回答的那一句若沒通過查核，附上原因重寫一次；仍不行就保留通過的重點。"""
+    hits = _retrieve(question, as_of, period, event, search)
+    if not hits:
+        return {"type": "not_found", "answer": None}
+    first = _write(question, lang, as_of, hits)
+    dropped = first.pop("dropped", [])
+    if not dropped or first.get("answer") or first["type"] not in ("narrative", "not_found"):
+        return first
+    try:
+        second = _write(question, lang, as_of, hits, dropped)
+    except llm.LLMUnavailable as e:
+        log.warning("無法重寫：%s", e)
+        return first
+    second.pop("dropped", None)
+    return second if second.get("answer") else first
+
+
+def _retrieve(question: str, as_of: date, period: str | None, event: str | None, search: str) -> list:
     hits = store.event_chunks(event, as_of, period) if event else []
     if not hits:
         query = f"{search or question}\n期間：{period}" if period else search or question
         hits = store.search_docs(f"{search} {question}", llm.embed([query])[0], as_of, TOP_K, period)
-    if not hits:
-        return {"type": "not_found", "answer": None}
     for h in hits:                       # 先換成西元年，兩個模型都不必自己換算
         h.text = normalize_years(h.text)
+    return hits
+
+
+def _write(question: str, lang: str, as_of: date, hits: list, rejected: list[str] | None = None) -> dict:
+    """回傳 type、answer、points、citations 等欄位；answer 為 None 時由呼叫端填固定句。"""
     models = [llm.answer_model(), llm.review_model()]
     out, used = llm.generate_any(models, prompts.ANSWER_SYSTEM,
-                                 prompts.answer_user(question, lang, as_of.isoformat(), hits), prompts.ANSWER_SCHEMA)
+                                 prompts.answer_user(question, lang, as_of.isoformat(), hits, rejected), prompts.ANSWER_SCHEMA)
     reviewer = models[0] if used == models[1] else models[1]          # 複核一定用另一個模型
     status = out.get("status")
     if status in REFUSE:
@@ -84,7 +103,7 @@ def _generate(question: str, lang: str, as_of: date, period: str | None, event: 
     for d in dropped:
         log.warning("刪除句子：%s", d)
     if not statements:
-        return {"type": "not_found", "answer": None, "validated": validated}
+        return {"type": "not_found", "answer": None, "validated": validated, "dropped": dropped}
 
     # 同一頁的多個段落合併成一個出處
     cites, number = [], {}
@@ -99,5 +118,5 @@ def _generate(question: str, lang: str, as_of: date, period: str | None, event: 
     cited = [(i, t, sorted({number[(hits[s - 1].doc_id, hits[s - 1].page)] for s in src})) for i, t, src in statements]
     summary = next((t for i, t, _ in cited if i == 0), None)
     return {"type": "narrative", "answer": summary, "citations": cites, "validated": validated,
-            "reviewed": verdict is not None,
+            "reviewed": verdict is not None, "dropped": dropped,
             "points": [{"text": t, "citations": c} for i, t, c in cited if i > 0]}

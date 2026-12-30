@@ -165,3 +165,23 @@ def test_summary_reads_latest_whole_document(q, d, doc):
 
 def test_ordinary_question_is_not_a_summary():
     assert summary_event("第三季毛利率為什麼下滑？") is None and summary_event("股東會什麼時候開？") is None
+
+
+def test_rejected_summary_is_rewritten_once(fake, monkeypatch):
+    fake(out("毛利率為 35.1%。", "主要因記憶體成本上漲。"), [True])
+    base, drafts = llm.generate_json, []
+
+    def gen(model, system, user, *a):
+        if system != prompts.ANSWER_SYSTEM:
+            return base(model, system, user, *a)
+        drafts.append(user)
+        return out("毛利率為 36.67%。") if "<rejected>" in user else base(model, system, user, *a)
+    monkeypatch.setattr(llm, "generate_json", gen)
+    r = answer("第三季毛利率為什麼下滑？", TODAY)
+    assert "36.67" in r["answer"] and "35.1" not in str(r) and len(drafts) == 2 and "35.1" in drafts[1]
+
+
+def test_rewrite_that_fails_again_keeps_the_verified_points(fake):
+    fake(out("毛利率為 35.1%。", "主要因記憶體成本上漲。"), [True])
+    r = answer("第三季毛利率為什麼下滑？", TODAY)
+    assert r["type"] == "narrative" and "35.1" not in str(r) and [p["text"] for p in r["points"]] == ["主要因記憶體成本上漲。"]

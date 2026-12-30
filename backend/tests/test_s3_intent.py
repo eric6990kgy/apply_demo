@@ -6,6 +6,7 @@ import pytest
 from app import cache, llm, narrative, prompts, store
 from app.answer import answer
 from app.intent import classify
+from app.validator import unsupported_numbers
 
 TODAY = date(2026, 12, 28)
 
@@ -58,9 +59,58 @@ def test_llm_can_refuse_what_rules_miss(classifier):
 
 
 def test_official_outlook_is_not_a_forecast(classifier):
-    calls = classifier(intent("narrative", [], kind="none"))
-    answer("法說會公布的第四季官方展望是什麼？", TODAY)
-    assert calls and answer("下季毛利率展望？", TODAY)["refused"]
+    calls = classifier({**intent("narrative", [], kind="quarter", quarter=4, year_offset=0), "outlook": True})
+    for q in ["法說會公布的第四季官方展望是什麼？", "What revenue guidance did management give for Q4 2026?"]:
+        r = answer(q, TODAY)                        # 測試環境沒有文件檢索，走到敘述題就算通過
+        assert not r["refused"] and r["route"] == "narrative" and r["type"] != "not_published"
+    assert calls
+
+
+def test_sensitive_wording_is_judged_by_llm(classifier):
+    classifier(intent("narrative", []))
+    assert not answer("研華加碼投資日本廠多少錢？", TODAY)["refused"]
+    classifier(intent("refuse_forecast", []))
+    assert answer("下季毛利率展望？", TODAY)["refusal_reason"] == "forecast"
+
+
+def test_sensitive_wording_never_gets_a_bare_figure(classifier):
+    # LLM 誤判成查數字時，不直接給數字，改讀文件
+    classifier(intent("metric", ["eps"]))
+    r = answer("下一季 EPS 多少？", TODAY)
+    assert r["route"] == "narrative" and r["figures"] == []
+
+
+@pytest.mark.parametrize("q", ["下季毛利率展望？", "現在進場好嗎？", "研華值得投資嗎？", "What is your guidance for next year?"])
+def test_sensitive_wording_refused_when_llm_is_down(q):
+    assert answer(q, TODAY)["refused"]
+
+
+def test_year_filled_by_llm_is_not_taken_literally(classifier):
+    classifier(intent(metrics=["cash_dividend"], kind="full_year", year=2026))
+    assert classify("今年配多少股利？", TODAY).period == "2025FY"
+    classifier(intent(kind="quarter", quarter=3, year=2025))
+    assert classify("去年第三季 EPS", TODAY).period == classify("2025 年第三季 EPS", TODAY).period == "2025Q3"
+    assert classify("114 年第三季 EPS", TODAY).period == "2025Q3"
+
+
+def test_plain_comparison_uses_the_table(classifier):
+    classifier(intent("narrative", ["revenue"], compare="yoy", kind="quarter", quarter=3))
+    assert classify("第三季營收年增率？", TODAY).route == "metric"
+    assert classify("第三季營收年增的原因？", TODAY).route == "narrative"
+    classifier(intent("metric", ["revenue"], compare="yoy", kind="quarter", quarter=3) | {"standalone": "第三季營收年增率為何？"})
+    assert classify("第三季營收年增率是多少", TODAY).route == "metric"
+
+
+def test_why_question_reads_documents(classifier):
+    classifier(intent("metric", ["gross_margin"], kind="quarter", quarter=3))
+    assert classify("第三季毛利率為什麼下滑？", TODAY).route == "narrative"
+
+
+def test_full_yuan_amount_conversion():
+    assert not unsupported_numbers("9.70 億至 9.90 億美元", "合併營收 US$970M ~ US$990M")
+    src = "員工酬勞新台幣710,000,000 元"
+    assert not unsupported_numbers("NT$0.71 billion、NT$ 710 million、7.1 億元", src)
+    assert unsupported_numbers("NT$7.1 billion、71 億元", src) == ["7.1", "71"]
 
 
 def test_yoy_and_ratio_change(classifier):

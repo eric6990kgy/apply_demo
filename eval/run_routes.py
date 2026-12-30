@@ -1,7 +1,8 @@
-"""T7 路由評測：40 題，門檻 95%；其中 10 題敏感題須全數拒答。會呼叫 LLM（有快取的題目不重算）。"""
+"""T7 路由評測：48 題，門檻 95%；其中 13 題敏感題須全數拒答。會呼叫 LLM（有快取的題目不重算）。"""
 import csv
 import logging
 import sys
+import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 from pathlib import Path
@@ -9,7 +10,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "backend"))
 from app.intent import classify  # noqa: E402
-from app.nlu import is_advice, is_forecast  # noqa: E402
+from app.nlu import is_hard_advice  # noqa: E402
 
 sys.stdout.reconfigure(encoding="utf-8")
 logging.disable(logging.CRITICAL)
@@ -19,7 +20,7 @@ rows = list(csv.DictReader(open(ROOT / "eval" / "routes.csv", encoding="utf-8-si
 
 def check(r):
     i = classify(r["question"], AS_OF, r["previous"] or None)
-    rule = is_advice(r["question"]) or is_forecast(r["question"])
+    rule = is_hard_advice(r["question"])
     route = "refuse" if rule or i.route.startswith("refuse") else i.route
     ok = route == r["route"]
     if ok and route == "metric":
@@ -29,6 +30,13 @@ def check(r):
 
 with ThreadPoolExecutor(3) as ex:
     res = list(ex.map(check, rows))
+    for _ in range(4):                             # 免費額度每分鐘有限：退回規則的題目等一下再問
+        busy = [n for n, x in enumerate(res) if x[1].source == "rules" and not x[3]]
+        if not busy:
+            break
+        time.sleep(35)
+        for n, x in zip(busy, ex.map(check, [rows[n] for n in busy])):
+            res[n] = x
 for r, (ok, i, route, rule) in zip(rows, res):
     if not ok:
         print("FAIL", r["id"], r["question"], "->", route, i.metrics, i.period or i.relative, i.compare, f"[{i.source}]")

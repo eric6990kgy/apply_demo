@@ -1,4 +1,4 @@
-"""問答主流程：敏感過濾 → 路由 → 數字題查表（範本句）或敘述題（narrative.py）→ 統一格式輸出。
+"""問答主流程：敏感過濾與路由 → 數字題查表（範本句）或敘述題（narrative.py）→ 統一格式輸出。
 
 數字題不經過 LLM：數值一律來自 metrics 表。rewrite 參數保留給日後的 LLM 改寫，出現來源以外的數字就退回範本句。
 """
@@ -9,7 +9,7 @@ from datetime import date
 
 from . import llm, narrative, store
 from .intent import REFUSE, Intent, classify
-from .nlu import detect_lang, is_advice, is_forecast, relative_year
+from .nlu import detect_lang, is_guidance, is_hard_advice, relative_year
 from .schemas import finalize
 from .validator import number_tokens, validate_numbers  # noqa: F401
 
@@ -181,7 +181,8 @@ def _year_unwritten(question: str, period: str, as_of: date) -> bool:
 def _narrative(question: str, base: dict, as_of: date, p: Intent) -> dict:
     lang = base["lang"]
     base = {**base, "route": "narrative"}
-    period = p.period if p.period and re.fullmatch(r"\d{4}Q[1-4]", p.period) else None
+    # 問公司給的未來展望時，題目中的季度是展望的對象，不是要查那一季的財報
+    period = p.period if p.period and re.fullmatch(r"\d{4}Q[1-4]", p.period) and not p.outlook else None
     # 沒寫年份的「Q3」會解析成最近結束的那一季（去年）。去年那季沒有收錄文件時，改用今年的，
     # 否則檢索會拿其他季的原因來回答
     if period and _year_unwritten(question, period, as_of) and not store.has_documents(period, as_of):
@@ -198,12 +199,15 @@ def _narrative(question: str, base: dict, as_of: date, p: Intent) -> dict:
         return {**base, "type": "not_published", "period": period, "answer":
                 f"截至 {d}，研華尚未公布 {label}的財報，預計 {r} 公布。" if lang == "zh" else
                 f"As of {d}, Advantech has not yet reported {label}; results are scheduled for {r}."}
-    if not period and p.route != "summary" and (p.relative == "latest_quarter" and p.source == "llm" or re.search(
+    if not period and not (p.outlook and p.period) and p.route != "summary" and (p.relative == "latest_quarter" and p.source == "llm" or re.search(
             r"最新|最近|上一季|上季|\blatest\b|\blast quarter\b|\brecent", question.lower())):
         period = store.latest_period("revenue", as_of)
+    search = p.search
+    if p.outlook and is_guidance(question):         # 財測、指引在文件裡的標題是「營運展望」；沒說哪一季就看最新一次
+        search = f"{search or question} 營運展望 營收指引 預估"
+        period = period or (None if p.period else store.latest_period("revenue", as_of))
     try:
-        out = narrative.run(question, lang, as_of, period, p.event if p.route == "summary" else None,
-                            p.search)
+        out = narrative.run(question, lang, as_of, period, p.event if p.route == "summary" else None, search)
     except llm.LLMUnavailable as e:
         narrative.log.warning("LLM 不可用：%s", e)
         out = {"type": "error", "answer": None}
@@ -231,10 +235,9 @@ def _answer(question: str, as_of: date, rewrite, previous: str | None) -> dict:
     base = dict(question=question, lang=lang, as_of=as_of.isoformat(), refused=False,
                 disclaimer=DISCLAIMER[lang], figures=[], citations=[], route="metric")
 
-    reason = "advice" if is_advice(question) else "forecast" if is_forecast(question) else None
-    if reason:                                     # 先過濾，不進入解析與查資料
-        return {**base, "type": "refused", "answer": REFUSAL[reason][lang], "refused": True,
-                "refusal_reason": reason, "route": "sensitive"}
+    if is_hard_advice(question):                   # 明確的投資建議：不經 LLM。其他敏感題由判斷層決定
+        return {**base, "type": "refused", "answer": REFUSAL["advice"][lang], "refused": True,
+                "refusal_reason": "advice", "route": "sensitive"}
 
     p = classify(question, as_of, previous)
     if p.question != question:

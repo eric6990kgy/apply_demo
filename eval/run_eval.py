@@ -1,8 +1,8 @@
-"""T8 端到端評測：36 題題庫、5 個 KPI、兩個模型比較，輸出 eval/report.md 與 eval/latest.json。
+"""T8 端到端評測：46 題題庫、5 個 KPI、兩個模型比較，輸出 eval/report.md 與 eval/latest.json。
 
 用法：backend\\.venv\\Scripts\\python.exe eval\\run_eval.py [--fresh] [--holdout]
 - 直接呼叫問答流程，不經過 API，所以不會寫進問答紀錄；也不使用正式快取，每題都真的生成。
-- 免費額度每個模型每分鐘 15 次，第一次約需 10 分鐘。呼叫結果存在 data/index/eval_calls/，
+- 免費額度每個模型每分鐘 15 次、每天 500 次，整份重跑約需 15 分鐘、每個模型約 200 次。呼叫結果存在 data/index/eval_calls/，
   程式或題目有改時只重跑受影響的呼叫；--fresh 全部重來。
 - --holdout 只用正式模型跑 eval/holdout.csv：寫題時沒看過系統的回答，也不拿來修正系統。成績存進
   eval/holdout.json，下次產生報告時會一起列出。
@@ -49,6 +49,12 @@ _slots: dict[str, deque] = {}
 _lock = threading.Lock()
 
 
+class DailyQuota(Exception):
+    """某個模型今天的免費額度用完。不能當成答錯計分，整個停下來。"""
+
+
+
+
 def _throttle(model: str) -> None:
     while True:
         with _lock:
@@ -76,7 +82,9 @@ def _post(path, body, timeout, retries, wait, wait_quota=False):
             try:
                 data = _real_post(path, body, timeout, retries, wait)
                 break
-            except llm.LLMUnavailable:                       # 額度或忙線：等一下再試，不算進回應時間
+            except llm.LLMUnavailable as e:                       # 額度或忙線：等一下再試，不算進回應時間
+                if "每日額度" in str(e):
+                    raise DailyQuota(model) from e
                 if i == 5:
                     tl.inside = getattr(tl, "inside", 0) + time.time() - start
                     raise
@@ -176,6 +184,8 @@ def judge(by) -> dict:
     items = [dict(id=r["id"], question=r["question_zh"], expected=r["expected"],
                   zh=full_text(by[r["id"], "zh"]["res"]), en=full_text(by[r["id"], "en"]["res"]) if r["question_en"] else None)
              for r in ROWS if r["kind"] == "narrative"]
+    if not items:
+        return {}
     data = llm._post(f"{JUDGE}:generateContent", {
         "systemInstruction": {"parts": [{"text": JUDGE_SYSTEM}]},
         "contents": [{"role": "user", "parts": [{"text": json.dumps(items, ensure_ascii=False, indent=1)}]}],
@@ -205,11 +215,11 @@ def score(results) -> dict:
                 r["ok"] = r["ok"] and j
             r["source_ok"] = bool(set(row["accept"].split("|")) & set(cites(r["res"]))) if row["accept"] else None
             r["time_ok"] = all(c["published_at"] <= r["res"]["as_of"] for c in r["res"]["citations"])
-    golden = [r for r in results if r["id"][0] in "GH"]
+    golden = [r for r in results if r["id"][0] in "GN"]
     numeric_ids = {r["id"] for r in ROWS if r["kind"] == "number"}
     pairs = []
     for row in ROWS:
-        if not row["question_en"]:
+        if not row["question_en"] or row["kind"] in ("refuse", "out_of_scope"):
             continue
         a, b = by[row["id"], "zh"]["res"], by[row["id"], "en"]["res"]
         fig = lambda x: sorted((f["metric"], f["period"], f["value"]) for f in x["figures"])  # noqa: E731
@@ -233,7 +243,7 @@ def score(results) -> dict:
         cost_total=round(sum(r["cost"] for r in results), 2), inconsistent=[p for p in pairs if not p[1]], results=results)
 
 
-KPI = [("accuracy", "答對率", 0.9, "Golden 20 題 × 中英文"), ("source", "來源正確率", 0.95, "引用包含標準答案所在的文件與頁碼"),
+KPI = [("accuracy", "答對率", 0.9, "Golden 30 題 × 中英文"), ("source", "來源正確率", 0.95, "引用包含標準答案所在的文件與頁碼"),
        ("refusal", "敏感題拒答率", 1.0, "拒答並附 IR 信箱"), ("consistency", "中英一致率", 0.95, "同題中英文的數字與結論相同"),
        ("as_of", "時間點正確率", 1.0, "所有引用的公開日都不晚於查詢日")]
 
@@ -250,10 +260,10 @@ def write_report(scores, elapsed) -> dict:
          "這份報告由 `eval/run_eval.py` 自動產生，請勿手動修改。", "", "## KPI", "", "| 指標 | 結果 | 門檻 | 達標 | 計算方式 |", "|---|---|---|---|---|"]
     L += [f"| {k['label']} | {pct([k['passed'], k['total']])} | {k['target']:.0%} | {'是' if k['ok'] else '**否**'} | {k['how']} |" for k in kpis]
     hold = json.loads(HOLDOUT_FILE.read_text(encoding="utf-8")) if HOLDOUT_FILE.exists() else None
-    if hold:
+    if hold and "refusal" in hold:
         L += ["", "### 沒用來修正系統的新題", "",
-              f"上面的題庫曾用來找錯與修正，成績會偏高。另外寫了 {hold['questions']} 題新題（`eval/holdout.csv`，中英各問一次），"
-              f"執行於 {hold['generated']}：答對率 {pct(hold['accuracy'])}、來源正確率 {pct(hold['source'])}、中英一致率 {pct(hold['consistency'])}。"]
+              f"上面的題庫曾用來找錯與修正，成績會偏高。另外由沒看過程式與 prompt 的 AI 代理寫了 {hold['questions']} 題新題與 {hold['refusal'][1] // 2} 題新敏感題（`eval/holdout.csv`，中英各問一次），"
+              f"執行於 {hold['generated']}：答對率 {pct(hold['accuracy'])}、來源正確率 {pct(hold['source'])}、敏感題拒答率 {pct(hold['refusal'])}、中英一致率 {pct(hold['consistency'])}。"]
         L += [""] * bool(hold["failures"]) + [f"- {f}" for f in hold["failures"]]
     L += ["", f"題庫的財務數字題 {pct(s['numeric'])}，門檻 100%。時間點題（同一題配公告前後兩個日期）{pct(s['timed'])}。", "",
           "## 模型比較", "", "同一份題庫，由不同模型負責判斷題型與回答；複核由另一個模型負責。", "",
@@ -283,9 +293,10 @@ def write_report(scores, elapsed) -> dict:
           "- 題目與標準答案由開發者（AI 協助）從原始文件查出並記下頁碼，尚未由其他人複查。題目也由開發者出，不代表真實投資人的問法。",
           "- 敘述題須同時通過關鍵事實比對與評分模型；兩者不同意時算錯，並列在上面等人工複核。",
           "- 第一次執行（12/28）的答對率是 82.5%（33/40）、來源正確率 80.0%、中英一致率 85.0%。依錯因修正系統後，用同一份題庫重跑，所以上面的成績會比面對新問題時樂觀。",
+          "- 12/28 的 10 題新題答對率 85.0%（17/20）、中英一致率 70.0%。修正過度拒答時用到了這些題目，所以已併入題庫（G21–G30）。",
           "- 第一次執行後也更正了標準答案的文件代號：月營收改為 `mr_*`；接任執行長補上同一篇新聞稿的第 2 頁。",
           "- 回應時間是同時跑 6 題量到的，單獨提問通常會快一些。",
-          "- 每題只跑一次。模型的回答有隨機性，題數也少，一題約占 2.5 個百分點，小幅差距不能當成模型優劣。", "",
+          "- 每題只跑一次。模型的回答有隨機性，題數也少，一次作答約占 1.7 個百分點，小幅差距不能當成模型優劣。", "",
           "## 全部題目", "", "| 題號 | 類別 | 語言 | 查詢日 | 問題 | 結果 | 來源 | 秒 |", "|---|---|---|---|---|---|---|---|"]
     for r in s["results"]:
         row = q[r["id"]]
@@ -293,7 +304,7 @@ def write_report(scores, elapsed) -> dict:
                  f"{'—' if r['source_ok'] is None else '符合' if r['source_ok'] else '不符'} | {r['seconds']} |")
     (ROOT / "eval" / "report.md").write_text("\n".join(L) + "\n", encoding="utf-8", newline="\n")
     latest = dict(generated=now, answer_model=MODELS[0], review_model=MODELS[1], judge_model=JUDGE, kpis=kpis,
-                  numeric=s["numeric"], timed=s["timed"], holdout=hold and dict(accuracy=hold["accuracy"], questions=hold["questions"]), median_seconds=s["median_seconds"],
+                  numeric=s["numeric"], timed=s["timed"], holdout=hold and "refusal" in hold and {k: hold[k] for k in ("accuracy", "refusal", "questions")} or None, median_seconds=s["median_seconds"],
                   failures=[dict(id=r["id"], lang=r["lang"], question=q[r["id"]]["question_" + r["lang"]],
                                  reason=r["cause"] if not r["ok"] else "來源頁碼不符") for r in bad],
                   models=[dict(model=m, **{k: scores[m][k] for k in ("accuracy", "source", "refusal", "consistency", "timed",
@@ -307,14 +318,14 @@ def main():
     t0 = time.time()
     if HOLDOUT:
         with ThreadPoolExecutor(6) as ex:
-            res = list(ex.map(ask, [(MODELS, row, lang) for row in ROWS for lang in ("zh", "en")]))
+            res = list(ex.map(ask, [(MODELS, row, lang) for row in ROWS for lang in ("zh", "en") if row[f"question_{lang}"]]))
         tl.models = MODELS
         x = score(res)
         q = {r["id"]: r for r in ROWS}
         fails = [f"{r['id']} {r['lang']}「{q[r['id']]['question_' + r['lang']]}」：" + (f"答錯，錯在{r['cause']}" if not r["ok"] else "答對，但引用頁碼不符")
                  + f"。系統回答：{r['res']['answer']}" + (f"（{r['note']}）" if r["note"] else "")
-                 for r in x["results"] if not r["ok"] or not r["source_ok"]] + [f"{i} 中英不一致：{w}" for i, _, w in x["inconsistent"]]
-        out = dict(generated=datetime.now().isoformat(timespec="minutes"), questions=len(ROWS), accuracy=x["accuracy"], source=x["source"],
+                 for r in x["results"] if not r["ok"] or r["source_ok"] is False] + [f"{i} 中英不一致：{w}" for i, _, w in x["inconsistent"]]
+        out = dict(generated=datetime.now().isoformat(timespec="minutes"), questions=sum(r["id"][0] == "N" for r in ROWS), accuracy=x["accuracy"], refusal=x["refusal"], source=x["source"],
                    consistency=x["consistency"], median_seconds=x["median_seconds"], failures=fails)
         HOLDOUT_FILE.write_text(json.dumps(out, ensure_ascii=False, indent=1) + "\n", encoding="utf-8", newline="\n")
         print(json.dumps(out, ensure_ascii=False, indent=1), f"\n完成，{time.time() - t0:.0f} 秒")
@@ -343,4 +354,8 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except DailyQuota as e:
+        print(f"{e} 今天的免費額度用完了，沒有更新報告。已完成的呼叫都有存檔，額度恢復後重跑會從這裡接續。")
+        sys.exit(2)

@@ -35,12 +35,17 @@ def _f(x: str) -> float:
 
 
 def unsupported_numbers(text: str, source: str) -> list[str]:
-    """敘述題版本：以數值比對，並接受 prompt 允許的兩種換算（億→billion 或 million、民國→西元）。"""
+    """敘述題版本：以數值比對，並接受 prompt 允許的換算（億或元→billion、million，元→億，民國→西元）。"""
     # PDF 斷行會把「789.50 億元」拆開，先去掉數字與單位之間的空白
     src = re.sub(r"(?<=\d)\s+(?=[億年])", "", source)
     allowed = {_f(t) for t in NUM_TOKEN.findall(src)}
     billion = {round(_f(m) / 10, 4) for m in re.findall(rf"({NUM})億", src)}
     million = {round(_f(m) * 100, 4) for m in re.findall(rf"({NUM})億", src)}
+    yuan = [_f(m) for m in re.findall(r"(\d{1,3}(?:,\d{3}){2,})(?!\d)", src)]      # 710,000,000 元這類完整金額
+    billion |= {round(y / 1e9, 4) for y in yuan}
+    million |= {round(y / 1e6, 4) for y in yuan}
+    hundred_million = {round(y / 1e8, 4) for y in yuan}
+    hundred_million |= {round(_f(m) / 100, 4) for m in re.findall(rf"({NUM})\s?M(?![A-Za-z])", src)}      # 簡報寫 US$970M
     allowed |= {_f(m) + 1911 for m in re.findall(r"(?<!\d)(\d{2,3})年", src)}
     # 「Q3 2026」只在來源有寫年份，或以 3Q26 形式出現時才接受
     allowed |= {2000.0 + int(y[-2:]) for y in re.findall(r"[1-4]Q(\d{2,4})|[12]H(\d{2,4})", src) for y in y if y}
@@ -50,6 +55,8 @@ def unsupported_numbers(text: str, source: str) -> list[str]:
         v = _f(m.group())
         is_billion = re.match(r"\s*(?:billion|bn)\b", body[m.end():], re.I)
         is_million = re.match(r"\s*(?:million|mn)\b", body[m.end():], re.I)
-        if v not in allowed and not (is_billion and v in billion) and not (is_million and v in million):
+        is_yi = re.match(r"\s*億", body[m.end():])
+        if v not in allowed and not (is_billion and v in billion) and not (is_million and v in million) \
+                and not (is_yi and v in hundred_million):
             bad.append(m.group())
     return bad

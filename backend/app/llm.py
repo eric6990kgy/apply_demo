@@ -53,7 +53,7 @@ def _post(path: str, body: dict, timeout: float, retries: int, wait: float, wait
             r = httpx.post(BASE + path, headers={"x-goog-api-key": key}, json=body, timeout=timeout)
             if r.status_code == 200:
                 return r.json()
-            reason = f"HTTP {r.status_code}"
+            reason = f"HTTP {r.status_code}" + (" 每日額度用完" if r.status_code == 429 and "PerDay" in r.text else "")
             # 免費額度是每分鐘計算，馬上重試沒有用；互動時直接交給呼叫端換模型
             if r.status_code not in RETRYABLE or (r.status_code == 429 and not wait_quota):
                 break

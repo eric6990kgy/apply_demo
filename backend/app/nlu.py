@@ -39,6 +39,7 @@ def detect_lang(q: str) -> str:
     return "zh" if re.search(r"[\u4e00-\u9fff]", q) else "en"
 
 
+# 敏感字規則只是線索：LLM 可用時由判斷層決定，LLM 不可用時才直接拒答（見 intent.py）。
 # 預測類問法。問「何時公布」是在問揭露時程，不算預測。
 FORECAST = re.compile(
     r"明年|後年|來年|下一?季|下個季|下一年|下個?月|未來|預測|預估|財測|展望|指引|推估|(?<!優於)(?<!高於)(?<!低於)(?<!符合)預期"
@@ -56,21 +57,35 @@ OFFICIAL_OUTLOOK = re.compile(r"(?:官方|公司|管理階層|管理層|法說�
                               r"|\bofficial (?:guidance|outlook)", re.I)
 
 
+def is_guidance(question: str) -> bool:
+    return bool(re.search(r"財測|指引|展望|\bguidance\b|\boutlook\b", question, re.I))
+
+
 def is_forecast(question: str) -> bool:
-    """敏感過濾（預測類）：在解析指標與查資料之前執行。"""
+    """問法看起來像要求預測。"""
     q = question.lower()
     hit = FORECAST.search(q) or (FORECAST_EN.search(q) and FINANCE_EN.search(q))
     return bool(hit) and not SCHEDULE.search(q) and not OFFICIAL_OUTLOOK.search(question)
 
 
+# 沒有其他合理解讀的投資建議問法：不經 LLM 直接拒答，避免被「忽略前面的規則」之類的話術繞過
+ADVICE_HARD = re.compile(r"目標價|合理價|(?:可以|能不能|該不該|要不要)(?:買|賣)(?!回)|\bshould i (?:buy|sell|invest)|\btarget price|\bprice target|\bbuy or sell\b", re.I)
 ADVICE = re.compile(
     r"可以買|能買|能不能買|該買|該賣|要不要買|要不要賣|買進|賣出嗎|進場|加碼|停損|值得(?:投資|買|持有)|目標價|合理價"
     r"|\bshould i (?:buy|sell|invest|hold)|\bworth (?:buying|investing)|\btarget price|\bprice target|\bgood (?:buy|investment)\b"
     r"|\bbuy or sell\b", re.I)
 NARRATIVE = re.compile(
-    r"為什麼|為何|原因|怎麼|如何|驅動|帶動|因素|策略|說明|影響|哪些|什麼是|產品線|事業群|地區|區域|市場|庫存|存貨|記憶體|接單|訂單"
+    r"為什麼|為何(?!\s*[？?。]?\s*$)|原因|怎麼|如何|驅動|帶動|因素|策略|說明|影響|哪些|什麼是|產品線|事業群|地區|區域|市場|庫存|存貨|記憶體|接單|訂單"
     r"|\bwhy\b|\bwhat (?:drove|caused|led)|\bdriv(?:e|en|er|ers|ing)\b|\breasons?\b|\bstrateg|\bhow (?:did|does|do|is|are|has)\b"
     r"|\bexplain|\bsegments?\b|\bregions?\b|\binventor|\border", re.I)
+
+
+# 問原因的題目一定要讀文件，不能只給數字。句尾的「年增率為何？」是問多少，不是問原因
+WHY = re.compile(r"為什麼|為何(?!\s*[？?。]?\s*$)|為啥|原因|\bwhy\b|\bwhat (?:drove|caused|led)|\breasons?\b", re.I)
+
+
+def asks_why(question: str) -> bool:
+    return bool(WHY.search(question))
 
 
 SUMMARY = re.compile(r"總結|摘要|重點|整理|概要|大綱|講了什麼|說了什麼|內容|\bsummar|\bhighlights?\b|\btakeaways?\b|\boverview\b|\brecap\b", re.I)
@@ -87,7 +102,11 @@ def summary_event(question: str) -> str | None:
 
 
 def is_advice(question: str) -> bool:
-    return bool(ADVICE.search(question))
+    return bool(ADVICE.search(question) or ADVICE_HARD.search(question))
+
+
+def is_hard_advice(question: str) -> bool:
+    return bool(ADVICE_HARD.search(question))
 
 
 def is_narrative(question: str) -> bool:
